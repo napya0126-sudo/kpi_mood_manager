@@ -1,0 +1,533 @@
+/**********************
+ * Vetty Launcher - 配布オペレーション（解説動画フラグ対応版）
+ * シート: demo_user_list / demo_PDF / demo_PDF（解説動画付）
+ * 列（demo_user_list）:
+ * A:PDF対象(チェック) B:解説動画(チェック) C:ログインID D:病院名 E:宛先 F:送付先メール
+ * G:パスワード H:開始日 I:終了日 J:ステータス K:PDF URL L:担当者 M:CC N:最終更新日時
+ **********************/
+
+const CONFIG = {
+  MASTER_SHEET: 'demo_user_list',
+  PDF_SHEET: 'demo_PDF',
+  PDF_SHEET_VIDEO: 'demo_PDF（解説動画付）',
+  DRIVE_FOLDER_ID: '1TXMueB61Q4WvlmTSUpeql414KKnYS6pD',
+  TZ: 'Asia/Tokyo',
+  DATE_FMT: 'yyyy/MM/dd',
+  PASSWORD_LEN: 12,
+  PW_CHARS: { UPPER:'ABCDEFGHJKMNPQRSTUVWXYZ', LOWER:'abcdefghjkmnpqrstuvwxyz', DIGIT:'23456789' },
+  STATUS_OPTIONS: ['アクティブ', '期限延長', '期限切れ'],
+  MAIL_SUBJECT: '【モトクル】 デモ環境ログイン情報のご案内'
+};
+
+// 列インデックス（1-based）
+const COL = {
+  PDF:1, VIDEO:2, LOGIN_ID:3, HOSPITAL:4, ATTN:5, TO:6, PW:7,
+  START:8, END:9, STATUS:10, PDF_URL:11, STAFF:12, CC:13, UPDATED:14
+};
+
+// PDF貼付先（セルアドレス）
+const PDF_FIELDS = {
+  normal: { sheet: CONFIG.PDF_SHEET,       hospital: 'A4', end: 'L30', id: 'L32', pw: 'L34' },
+  video:  { sheet: CONFIG.PDF_SHEET_VIDEO,  hospital: 'A4', end: 'L28', id: 'L30', pw: 'L32' } // L28:X29 等はマージ想定、左上セル指定でOK
+};
+
+/* メニュー */
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Vetty Launcher')
+    .addItem('1. ID割当＆PW/日付生成', 'assignIdAndGenerate')
+    .addItem('2. PDF作成（チェック優先/無ければ選択行）', 'generatePdfsForSelection')
+    .addItem('3. メール作成（Thunderbird起動 & 本文コピペ）', 'composeEmailsForSelection')
+    .addItem('4. ステータス更新（即時）', 'refreshStatusesManually')
+    .addSeparator()
+    .addItem('ヘルプ', 'showHelp')
+    .addToUi();
+
+  refreshStatusesCore_();
+  try{
+    ensureDailyRefreshTrigger_();
+  }catch(err){
+    Logger.log('Failed to ensure daily trigger: '+err);
+  }
+}
+
+/* ===== 共通 ===== */
+function today_(){ const now=new Date(); return new Date(Utilities.formatDate(now, CONFIG.TZ, 'yyyy/MM/dd')+' 00:00:00'); }
+function formatDate_(d){ return Utilities.formatDate(d, CONFIG.TZ, CONFIG.DATE_FMT); }
+function addDays_(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function getSheet_(name){ const sh=SpreadsheetApp.getActive().getSheetByName(name); if(!sh) throw new Error('シートが見つかりません: '+name); return sh; }
+function sanitizeFileName(s){ return String(s||'').replace(/[\/\\:\*\?"<>\|]/g,' ').trim(); }
+
+/* 検証・見た目（必須の空欄を警告色に） */
+function ensureBasicValidation_() {
+  const sh = getSheet_(CONFIG.MASTER_SHEET);
+  const lastRow = sh.getLastRow();
+  const lastCol = Math.max(sh.getLastColumn(), COL.UPDATED);
+
+  if (lastRow >= 2) {
+    // A/B はチェックボックス
+    sh.getRange(2, COL.PDF,   lastRow-1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+    sh.getRange(2, COL.VIDEO, lastRow-1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
+    // ステータス（J）
+    sh.getRange(2, COL.STATUS, lastRow-1, 1).setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(CONFIG.STATUS_OPTIONS, true).setAllowInvalid(false).build()
+    );
+    // 開始/終了（H/I）
+    sh.getRange(2, COL.START, lastRow-1, 2).setNumberFormat('yyyy/mm/dd');
+  }
+
+  // 必須空欄: D を淡赤に
+  let rules = sh.getConditionalFormatRules();
+  const targetFormulas = [
+    '=LEN(TRIM($D2))=0',
+    '=AND($J2<>"期限切れ",$J2<>"期限延長",LEN(TRIM($D2))=0)'
+  ];
+  rules = rules.filter(rule => {
+    const cond = rule.getBooleanCondition ? rule.getBooleanCondition() : null;
+    if (!cond || typeof cond.getCriteriaValues !== 'function') return true;
+    const values = cond.getCriteriaValues();
+    const formula = values && values.length ? values[0] : null;
+    return !formula || !targetFormulas.includes(formula);
+  });
+
+  if (lastRow >= 2) {
+    const rowCount = lastRow - 1;
+    const dRange = sh.getRange(2, COL.HOSPITAL, rowCount, 1);
+    rules.push(
+      SpreadsheetApp.newConditionalFormatRule()
+        .whenFormulaSatisfied('=AND($J2<>"期限切れ",$J2<>"期限延長",LEN(TRIM($D2))=0)')
+        .setBackground('#FFE6E6')
+        .setRanges([dRange])
+        .build()
+    );
+  }
+  sh.setConditionalFormatRules(rules);
+}
+
+/* 行のスタイル */
+function applyRowStyle_(row){
+  const sh=getSheet_(CONFIG.MASTER_SHEET);
+  const st=String(sh.getRange(row,COL.STATUS).getValue()||'').trim();
+  const range=sh.getRange(row,1,1, Math.max(sh.getLastColumn(), COL.UPDATED));
+  if(st==='期限切れ'){ range.setBackground('#F0F0F0').setFontColor('#666666'); }
+  else if(st==='期限延長'){ range.setBackground('#FFF8D5').setFontColor(null); }
+  else { range.setBackground(null).setFontColor(null); }
+  sh.getRange(row,COL.UPDATED).setHorizontalAlignment('right');
+  range.setBorder(true,true,true,true,true,true);
+}
+
+/* 期限切れ自動反映（期限延長は保持） */
+function updateStatuses_(){
+  const sh=getSheet_(CONFIG.MASTER_SHEET);
+  const lastRow=sh.getLastRow();
+  if(lastRow<2) return;
+  const lastCol=Math.max(sh.getLastColumn(), COL.UPDATED);
+  const vals=sh.getRange(2,1,lastRow-1,lastCol).getValues();
+  const today=today_();
+  for(let i=0;i<vals.length;i++){
+    const row=i+2;
+    const end=vals[i][COL.END-1];
+    const st=String(vals[i][COL.STATUS-1]||'').trim();
+    if(st==='期限延長'){ applyRowStyle_(row); continue; }
+    const endDate=(end instanceof Date)?end:(end?new Date(end):null);
+    if(endDate && endDate<today){ if(st!=='期限切れ') sh.getRange(row,COL.STATUS).setValue('期限切れ'); }
+    applyRowStyle_(row);
+  }
+}
+
+function refreshStatusesCore_(){
+  ensureBasicValidation_();
+  updateStatuses_();
+}
+
+function refreshStatusesManually(){
+  refreshStatusesCore_();
+  try{
+    ensureDailyRefreshTrigger_();
+  }catch(err){
+    Logger.log('Failed to ensure daily trigger (manual): '+err);
+  }
+  SpreadsheetApp.getUi().alert('ステータスを更新しました。');
+}
+
+function refreshStatusesScheduled(){
+  refreshStatusesCore_();
+}
+
+function ensureDailyRefreshTrigger_(){
+  const handler='refreshStatusesScheduled';
+  const triggers=ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()===handler);
+  if(triggers.length>0) return;
+  ScriptApp.newTrigger(handler).timeBased().atHour(9).nearMinute(0).everyDays(1).create();
+}
+
+/* PW生成 */
+function generatePassword_(){
+  const {UPPER,LOWER,DIGIT}=CONFIG.PW_CHARS, pick=s=>s.charAt(Math.floor(Math.random()*s.length));
+  const base=[pick(UPPER),pick(LOWER),pick(DIGIT)]; const all=UPPER+LOWER+DIGIT;
+  let rest=''; for(let i=base.length;i<CONFIG.PASSWORD_LEN;i++) rest+=pick(all);
+  const arr=(base.join('')+rest).split(''); for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr.join('');
+}
+
+/* 再利用 or 新規ID */
+function findReusableId_(data){
+  const idx={ID:COL.LOGIN_ID-1, STATUS:COL.STATUS-1};
+  const active=new Set();
+  const candidates=new Map();
+
+  data.forEach((r)=>{
+    const id=String(r[idx.ID]||'').trim(); if(!id) return;
+    const status=String(r[idx.STATUS]||'').trim();
+    if(status!=='期限切れ'){ active.add(id); }
+  });
+
+  data.forEach((r,i)=>{
+    const id=String(r[idx.ID]||'').trim(); if(!id) return;
+    if(active.has(id)) return;
+    const status=String(r[idx.STATUS]||'').trim();
+    if(status!=='期限切れ') return;
+    if(!candidates.has(id)){
+      const num=parseIdNumeric_(id);
+      candidates.set(id,{row:i+2,id,num});
+    }
+  });
+
+  if(candidates.size===0) return null;
+  const sorted=Array.from(candidates.values()).sort((a,b)=>{
+    if(isFinite(a.num) || isFinite(b.num)){
+      const numA=isFinite(a.num)?a.num:Number.POSITIVE_INFINITY;
+      const numB=isFinite(b.num)?b.num:Number.POSITIVE_INFINITY;
+      if(numA!==numB) return numA-numB;
+    }
+    if(a.id!==b.id) return a.id.localeCompare(b.id);
+    return a.row-b.row;
+  });
+  return sorted[0];
+}
+
+function parseIdNumeric_(id){
+  const m=String(id||'').match(/(\d+)(?!.*\d)/);
+  return m?parseInt(m[1],10):Number.NaN;
+}
+function nextNewId_(data){
+  let max=0, re=/^demo_user(\d+)$/;
+  data.forEach(r=>{ const m=String(r[COL.LOGIN_ID-1]||'').trim().match(re); if(m) max=Math.max(max,parseInt(m[1],10)); });
+  return `demo_user${max+1}`;
+}
+function findAppendRow_(sh){
+  const last=sh.getLastRow(); if(last<2) return 2;
+  const col = sh.getRange(2, COL.LOGIN_ID, last-1, 1).getValues();
+  let idx=-1; for(let i=col.length-1;i>=0;i--){ if(String(col[i][0]||'').trim()!==''){ idx=i; break; } }
+  return (idx===-1)?2:(2+idx+1);
+}
+
+/* 新規行装飾 */
+function decorateNewRow_(row){
+  const sh=getSheet_(CONFIG.MASTER_SHEET);
+  sh.getRange(row,COL.PDF).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build()).setValue(true); // A:チェックON
+  sh.getRange(row,COL.VIDEO).setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build()).setValue(false); // B:解説動画OFF
+  sh.getRange(row,COL.STATUS).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(CONFIG.STATUS_OPTIONS,true).setAllowInvalid(false).build());
+  sh.getRange(row,COL.START,1,2).setNumberFormat('yyyy/mm/dd'); // H,I
+  resetAssignmentCheckboxes_(row);
+  applyRowStyle_(row);
+}
+
+function resetAssignmentCheckboxes_(targetRow){
+  const sh=getSheet_(CONFIG.MASTER_SHEET);
+  const lastRow=sh.getLastRow();
+  const num=lastRow-1;
+  if(num<=0) return;
+  const pdfVals=Array.from({length:num},(_,i)=>[i+2===targetRow]);
+  const videoVals=Array.from({length:num},()=>[false]);
+  sh.getRange(2,COL.PDF,num,1).setValues(pdfVals);
+  sh.getRange(2,COL.VIDEO,num,1).setValues(videoVals);
+}
+
+/* 1. ID割当 */
+function assignIdAndGenerate(){
+  const sh=getSheet_(CONFIG.MASTER_SHEET);
+  ensureBasicValidation_();
+  updateStatuses_();
+
+  const lastRow=sh.getLastRow();
+  const lastCol=Math.max(sh.getLastColumn(), COL.UPDATED);
+  const data=(lastRow>=2)? sh.getRange(2,1,lastRow-1,lastCol).getValues(): [];
+  const today=today_(), end=addDays_(today,15);
+
+  const reusable=findReusableId_(data);
+  let idToUse, reusedRow;
+  if(reusable){ idToUse=reusable.id; reusedRow=reusable.row; } else { idToUse=nextNewId_(data); }
+
+  const newRow=findAppendRow_(sh);
+  const pw=generatePassword_();
+
+  // ひとつ上の担当者・CCを継承
+  const prevStaff=(newRow>2)? String(sh.getRange(newRow-1, COL.STAFF).getValue()||'').trim(): '';
+  const prevCc   =(newRow>2)? String(sh.getRange(newRow-1, COL.CC   ).getValue()||'').trim(): '';
+
+  // 書き込み（14列）
+  sh.getRange(newRow,1,1, COL.UPDATED).setValues([[
+    true,        // A PDF対象
+    false,       // B 解説動画
+    idToUse,     // C ログインID
+    '',          // D 病院名
+    '',          // E 宛先
+    '',          // F 送付先メール
+    pw,          // G PW
+    today,       // H 開始
+    end,         // I 終了
+    'アクティブ',// J ステータス
+    '',          // K PDF URL
+    prevStaff,   // L 担当者
+    prevCc,      // M CC
+    new Date()   // N 最終更新
+  ]]);
+
+  decorateNewRow_(newRow);
+  if(reusedRow) applyRowStyle_(reusedRow);
+
+  SpreadsheetApp.getUi().alert(`ID割当完了\n行: ${newRow}\nID: ${idToUse}\n開始: ${formatDate_(today)}\n終了: ${formatDate_(end)}`);
+}
+
+/* 2. PDF作成（B列=解説動画 でテンプレ切替） */
+function generatePdfsForSelection(){
+  const ss=SpreadsheetApp.getActive();
+  const sh=getSheet_(CONFIG.MASTER_SHEET);
+  ensureBasicValidation_();
+  updateStatuses_();
+
+  const rows=collectTargetRows_(sh);
+  if(rows.length===0){ SpreadsheetApp.getUi().alert('対象行がありません。A列のチェック、または対象行を選択してください。'); return; }
+
+  // 事前確認（病院名一覧）
+  const ui=SpreadsheetApp.getUi();
+  const hospitals=rows.map(r=> String(sh.getRange(r,COL.HOSPITAL).getValue()||'').trim()).filter(Boolean);
+  const msg='次の病院でPDFを作成します。\n\n'+hospitals.join('\n')+'\n\nよろしいですか？';
+  const res=ui.alert('PDF作成の確認', msg, ui.ButtonSet.YES_NO);
+  if(res!==ui.Button.YES) return;
+
+  const folder=DriveApp.getFolderById(CONFIG.DRIVE_FOLDER_ID);
+  let created=0;
+
+  for(const row of rows){
+    const id=String(sh.getRange(row,COL.LOGIN_ID).getValue()||'').trim();
+    const hospital=String(sh.getRange(row,COL.HOSPITAL).getValue()||'').trim();
+    const pw=String(sh.getRange(row,COL.PW).getValue()||'').trim();
+    const start=sh.getRange(row,COL.START).getValue();
+    const end=sh.getRange(row,COL.END).getValue();
+    const useVideo = !!sh.getRange(row, COL.VIDEO).getValue();
+
+    if(!id||!hospital||!pw||!start||!end) continue;
+
+    const pf = useVideo ? PDF_FIELDS.video : PDF_FIELDS.normal;
+    const pdfSheet=getSheet_(pf.sheet);
+
+    // 差し込み
+    pdfSheet.getRange(pf.hospital).setValue(hospital);
+    pdfSheet.getRange(pf.end).setValue(formatDate_(new Date(end))); // ログイン期限
+    pdfSheet.getRange(pf.id ).setValue(id);
+    pdfSheet.getRange(pf.pw ).setValue(pw);
+    SpreadsheetApp.flush();
+    Utilities.sleep(200);
+
+    // 書き出し
+    const ssId=ss.getId(), gid=pdfSheet.getSheetId();
+    const url=`https://docs.google.com/spreadsheets/d/${ssId}/export?format=pdf&portrait=true&size=A4&fitw=true&sheetnames=false&printtitle=false&pagenumbers=false&gridlines=false&fzr=false&gid=${gid}`;
+    const blob=UrlFetchApp.fetch(url,{headers:{Authorization:`Bearer ${ScriptApp.getOAuthToken()}`}}).getBlob();
+
+    const prefix = formatDate_(today_()).replace(/\//g,'');
+    const variant = useVideo ? '（解説動画付）' : '';
+    const fileName=`${prefix} _ Vettyデモ環境 ${variant} _ ${sanitizeFileName(hospital)} 御中 .pdf`;
+    const file=folder.createFile(blob.setName(fileName));
+
+    sh.getRange(row,COL.PDF_URL).setValue(file.getUrl());
+    sh.getRange(row,COL.UPDATED).setValue(new Date());
+    applyRowStyle_(row);
+    created++;
+  }
+  SpreadsheetApp.getUi().alert(`${created} 件のPDFを作成しました。`);
+}
+
+/* 3. メール作成 */
+function composeEmailsForSelection(){
+  const sh=getSheet_(CONFIG.MASTER_SHEET);
+  ensureBasicValidation_();
+
+  const rows=collectTargetRows_(sh);
+  if(rows.length===0){ SpreadsheetApp.getUi().alert('対象行がありません。A列のチェック、または対象行を選択してください。'); return; }
+
+  // 事前確認（病院名・宛先・送付先・ID/PW）
+  const ui=SpreadsheetApp.getUi();
+  const checks=rows.map(r=>{
+    const hospital=String(sh.getRange(r,COL.HOSPITAL).getValue()||'').trim();
+    const atn=String(sh.getRange(r,COL.ATTN).getValue()||'').trim();
+    const to=String(sh.getRange(r,COL.TO).getValue()||'').trim();
+    const id=String(sh.getRange(r,COL.LOGIN_ID).getValue()||'').trim();
+    const pw=String(sh.getRange(r,COL.PW).getValue()||'').trim();
+    return `■ ${hospital}\n・宛先：${atn||'(未入力)'}\n・送付先：${to||'(未入力)'}\n・ID：${id||'(未)'} / PW：${pw?'設定済み':'未'}`;
+  }).join('\n\n');
+  const confirmMsg = checks +
+    '\n\n上記内容でメール作成します。\n' +
+    '※ パスワードとIDはデモ環境に反映済みですか？\n' +
+    '    （未反映の場合は「いいえ」を押して先に設定してください）';
+  const res=ui.alert('メール作成の最終確認', confirmMsg, ui.ButtonSet.YES_NO);
+  if(res!==ui.Button.YES) return;
+
+  const entries=rows.map(row=>{
+    const hospital=String(sh.getRange(row,COL.HOSPITAL).getValue()||'').trim();
+    const atn=String(sh.getRange(row,COL.ATTN).getValue()||'').trim();
+    const to=String(sh.getRange(row,COL.TO).getValue()||'').trim();
+    const pdfUrl=String(sh.getRange(row,COL.PDF_URL).getValue()||'').trim();
+    const staff=String(sh.getRange(row,COL.STAFF).getValue()||'').trim();
+    const cc=String(sh.getRange(row,COL.CC).getValue()||'').trim();
+    const subject=CONFIG.MAIL_SUBJECT;
+    const body =
+`${hospital}
+${atn}
+
+お世話になっております。モトクルの${staff || '（担当者名）'}です。
+Vettyのデモ環境のログイン情報をご案内いたします。以下のPDFのURLをご確認ください。
+
+【デモ環境ログイン情報】
+${pdfUrl || '＜PDF URL未作成＞'}
+
+ご利用にあたっては、PDF記載の共有期限と注意事項をご一読いただきますようお願いいたします。
+ご不明点がございましたら、お気軽にお知らせください。
+引き続きよろしくお願いいたします。
+
+モトクル ${staff || '（担当者名）'}`;
+    const mailto=buildMailto_(to,cc,subject,body);
+    return { to, cc, subject, body, mailto };
+  });
+
+  const html=buildEmailDialogHtml_(entries);
+  const dlg=HtmlService.createHtmlOutput(html).setWidth(680).setHeight(600);
+  SpreadsheetApp.getUi().showModalDialog(dlg, 'メール作成（Thunderbird起動 & 本文コピペ）');
+}
+
+/* ヘルプ */
+function showHelp(){
+  const html = HtmlService.createHtmlOutput(createHelpHtml_()).setWidth(560).setHeight(560);
+  SpreadsheetApp.getUi().showModalDialog(html, 'ヘルプ');
+}
+function createHelpHtml_(){
+  const msg=`<!doctype html><html><head><meta charset="UTF-8">
+  <style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;padding:16px;line-height:1.6}h2{margin:0 0 12px}h3{margin:18px 0 8px}code{background:#f6f8fa;padding:0 6px;border-radius:4px}ul{margin:8px 0 0 18px}</style></head><body>
+  <h2>操作ガイド</h2>
+  <h3>1. ID割当＆PW/日付生成</h3>
+  <ul>
+    <li>再利用: 終了日+2日 ≤ 今日、かつ重複アクティブ無し。「期限延長」は再利用から除外。</li>
+    <li>新規行は A列チェックON、J=アクティブ、GにPW、H=今日、I=+15日。</li>
+    <li>実行時、「終了日が過去」の行は自動で「期限切れ」（期限延長は変更しない）。</li>
+    <li>ID割当直後は最新行のA列のみON、他行のA/B列チェックは自動でOFF。</li>
+  </ul>
+  <h3>2. PDF作成</h3>
+  <ul>
+    <li>A列チェック（無ければ選択範囲）。病院名の確認ダイアログが出ます。</li>
+    <li>作成後のURLは K列に書き込み。</li>
+    <li>B列「解説動画」チェック時はテンプレート <code>demo_PDF（解説動画付）</code> を使用（期限=L28、ID=L30、PW=L32）。</li>
+  </ul>
+  <h3>3. メール作成</h3>
+  <ul>
+    <li>件名は固定。宛先は F列、CCは M列。宛名（E列）の敬称は付けません。</li>
+    <li>本文には D/E/L/K を差し込み。送信前に内容確認ダイアログが出ます。</li>
+  </ul>
+  <h3>4. ステータス更新</h3>
+  <ul>
+    <li>メニュー「4. ステータス更新（即時）」で手動リフレッシュできます。</li>
+    <li>毎朝9時に自動でステータス・色分けを更新します。</li>
+    <li>色分け：期限切れ=薄いグレー、期限延長=薄い黄色、その他=標準背景。</li>
+  </ul>
+  </body></html>`;
+  return msg;
+}
+
+/* メール用 */
+function buildMailto_(to,cc,subject,body){
+  const enc=encodeURIComponent; const q=[];
+  if(subject) q.push('subject='+enc(subject));
+  if(cc) q.push('cc='+enc(cc));
+  if(body) q.push('body='+enc(body));
+  return `mailto:${(to||'').trim()}${q.length?'?'+q.join('&'):''}`;
+}
+function buildEmailDialogHtml_(entries){
+  const rowsHtml=entries.map((e,i)=>`
+    <div class="card">
+      <div><b>To</b>: ${escapeHtml_(e.to)||'(未入力)'} &nbsp; <b>CC</b>: ${escapeHtml_(e.cc)||'(なし)'}<br/>
+      <b>件名</b>: ${escapeHtml_(e.subject)}</div>
+      <div class="btns">
+        <a class="btn open mailto" href="${e.mailto}" target="_blank" rel="noopener">メールを起動</a>
+        <button class="btn copy" data-body-id="body${i}">本文をコピー</button>
+      </div>
+      <textarea id="body${i}" class="body" readonly>${e.body.replace(/</g,'&lt;')}</textarea>
+    </div>`).join('');
+  return `<!doctype html><html><head><meta charset="UTF-8">
+  <style>
+    body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;margin:16px}
+    .card{border:1px solid #ddd;border-radius:8px;padding:12px;margin-bottom:14px}
+    .btns{margin:8px 0 6px;display:flex;gap:8px}
+    .btn{padding:8px 12px;border:1px solid #ccc;border-radius:6px;text-decoration:none;background:#f7f7f7;cursor:pointer}
+    .btn.open{background:#e8f0fe;border-color:#c7d2fe}
+    .btn.copy{background:#f1f5f9}
+    .body{width:100%;height:180px;box-sizing:border-box;font-family:monospace}
+    .hint{color:#666;font-size:12px;margin-top:8px}
+  </style></head><body>
+    <h3>メールを作成（Thunderbird起動 & 本文コピペ）</h3>
+    ${rowsHtml || '<p>対象がありません。</p>'}
+    <div class="hint">※ ブラウザの仕様で自動起動できない場合は「メールを起動」を押してください。</div>
+    <script>
+      window.addEventListener('load',()=>{ const a=document.querySelector('a.mailto'); if(a) a.click(); });
+      document.querySelectorAll('.btn.copy').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          const id=btn.getAttribute('data-body-id'); const el=document.getElementById(id);
+          el.select(); try{ document.execCommand('copy'); btn.textContent='コピーしました'; } catch(e){ btn.textContent='コピーできませんでした'; }
+          setTimeout(()=>btn.textContent='本文をコピー',1500);
+        });
+      });
+    </script>
+  </body></html>`;
+}
+function escapeHtml_(s){ return String(s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* 手動編集の見た目更新 */
+function onEdit(e){
+  if(!e || !e.range) return;
+  const sheet=e.range.getSheet();
+  if(!sheet || sheet.getName()!==CONFIG.MASTER_SHEET) return;
+  const row=e.range.getRow();
+  if(row<2) return;
+  const colStart=e.range.getColumn();
+  const colEnd=colStart+e.range.getNumColumns()-1;
+  if(colStart<=COL.STATUS && COL.STATUS<=colEnd){
+    const rows=e.range.getNumRows();
+    for(let offset=0; offset<rows; offset++){
+      const target=row+offset;
+      if(target>=2){ applyRowStyle_(target); }
+    }
+  }
+}
+
+/* 対象行の決定（A列チェック優先 → 選択範囲） */
+function setOnlyThisCheckboxChecked_(targetRow) {
+  const sh = getSheet_(CONFIG.MASTER_SHEET);
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return;
+  const num = lastRow - 1;
+  const allOff = Array.from({ length: num }, () => [false]);
+  sh.getRange(2, COL.PDF, num, 1).setValues(allOff);
+  sh.getRange(targetRow, COL.PDF).setValue(true);
+}
+function collectTargetRows_(sh){
+  const rows=[]; const lastRow=sh.getLastRow();
+  if(lastRow>=2){
+    const checks=sh.getRange(2,COL.PDF,lastRow-1,1).getValues().map((v,i)=>({row:i+2,checked:!!v[0]}));
+    const checked=checks.filter(x=>x.checked).map(x=>x.row);
+    if(checked.length>0) rows.push(...checked);
+  }
+  if(rows.length===0){
+    const rng=sh.getActiveRange();
+    if(rng){ const start=Math.max(rng.getRow(),2); const end=start+rng.getNumRows()-1; for(let r=start;r<=end;r++) rows.push(r); }
+  }
+  return Array.from(new Set(rows)).sort((a,b)=>a-b);
+}

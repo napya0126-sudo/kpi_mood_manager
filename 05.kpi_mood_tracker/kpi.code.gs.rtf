@@ -1,0 +1,587 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2822
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica-Light;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\pard\tx560\tx1120\tx1680\tx2240\tx2800\tx3360\tx3920\tx4480\tx5040\tx5600\tx6160\tx6720\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 // ================================\
+// File: Code.gs\
+// ================================\
+\
+// \uc0\u9660 \u21021 \u26399 \u12518 \u12540 \u12470 \u12540 \u65288 settings_signals \u12364 \u28961 \u12356 \u22580 \u21512 \u12398 \u21021 \u26399 \u25237 \u20837 \u12395 \u20351 \u29992 \u65289 \
+const USERS = [\
+  \{\
+    key: 'hasegawa',\
+    label: '\uc0\u38263 \u35895 \u24029 ',\
+    sheet: 'data_hasegawa',\
+    signals: \{\
+      A: '\uc0\u33521 \u35486 \u65306 \u12471 \u12515 \u12489 \u12486 \u12531 \u25552 \u20986 \u65291 Duo/mikan',\
+      B: '\uc0\u20581 \u24247 \u65306 \u24466 \u27497 \u36890 \u21220  or \u33258 \u28810  or \u31563 \u12488 \u12524 ',\
+      C: '\uc0\u35501 \u26360 \u65306 1\u12506 \u12540 \u12472 '\
+    \}\
+  \},\
+  \{\
+    key: 'maruyama',\
+    label: '\uc0\u20024 \u23665 ',\
+    sheet: 'data_maruyama',\
+    signals: \{\
+      A: '\uc0\u33521 \u35486 \u65306 \u12522 \u12473 \u12491 \u12531 \u12464 20\u20998  or \u33521 \u20250 \u35441 10\u20998 ',\
+      B: '\uc0\u20581 \u24247 \u65306 \u12473 \u12488 \u12524 \u12483 \u12481  or \u25955 \u27497  or \u26089 \u23517 ',\
+      C: '\uc0\u23398 \u12403 \u65306 \u21205 \u30011 /\u35352 \u20107 1\u26412 '\
+    \}\
+  \}\
+];\
+\
+const SETTINGS_SHEET = 'settings_signals';\
+\
+// 9\uc0\u21015 \u65288 SigAName/SigBName/SigCName \u12434 \u20445 \u23384 \u65289 \
+const DATA_HEADERS = ['Date','Mood','SigA','SigB','SigC','SigAName','SigBName','SigCName','Notes'];\
+\
+// Notes \uc0\u36861 \u35352 \u12398 \u21306 \u20999 \u12426 \u65288 \u12372 \u25351 \u23450 \u12393 \u12362 \u12426 \u21322 \u35282 \u12473 \u12506 \u12540 \u12473 \u65289 \
+const NOTES_APPEND_SEPARATOR = ' ';\
+\
+// ===== \uc0\u36215 \u21205 \u26178 \u12398 \u31227 \u34892 \u12539 \u25972 \u20633  =====\
+function migrateIfNeeded_()\{\
+  const ss = SpreadsheetApp.getActiveSpreadsheet();\
+  const old = ss.getSheetByName('data');\
+  const hasH = ss.getSheetByName('data_hasegawa');\
+  if (old && !hasH)\{ old.setName('data_hasegawa'); \}\
+\
+  // \uc0\u21508 \u12518 \u12540 \u12470 \u12540 \u12398 \u12487 \u12540 \u12479 \u12471 \u12540 \u12488 \u12434 \u12473 \u12461 \u12540 \u12510 \u20445 \u35388 \u65288 9\u21015 \u65289 \
+  for (var i=0;i<USERS.length;i++)\{\
+    ensureDataSheet_(USERS[i].sheet);\
+  \}\
+\
+  // \uc0\u35373 \u23450 \u12471 \u12540 \u12488 \u20316 \u25104 \u65286 \u21021 \u26399 \u25237 \u20837 \u65288 \u28961 \u12369 \u12428 \u12400 \u65289 \
+  ensureSettingsSheet_();\
+\}\
+\
+function ensureDataSheet_(sheetName)\{\
+  const ss = SpreadsheetApp.getActiveSpreadsheet();\
+  var sheet = ss.getSheetByName(sheetName);\
+  if (!sheet)\{ sheet = ss.insertSheet(sheetName); \}\
+\
+  // \uc0\u21015 \u25968 \u12434 \u26368 \u20302 \u38480  9 \u21015 \u12395 \
+  if (sheet.getMaxColumns() < DATA_HEADERS.length)\{\
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), DATA_HEADERS.length - sheet.getMaxColumns());\
+  \}\
+\
+  // \uc0\u12504 \u12483 \u12480 \u12540 \u25972 \u20633 \
+  var headerRange = sheet.getRange(1,1,1,DATA_HEADERS.length);\
+  var headerVals = headerRange.getValues()[0];\
+  if (headerVals.join('') === '')\{\
+    headerRange.setValues([DATA_HEADERS]);\
+  \} else \{\
+    // \uc0\u21517 \u31216 \u12434 \u24375 \u21046 \u19978 \u26360 \u12365 \u65288 \u36275 \u12426 \u12394 \u12356 \u21015 \u12399 \u31354 \u12395 \u12394 \u12427 \u12364 OK\u65289 \
+    headerRange.setValues([DATA_HEADERS]);\
+  \}\
+  return sheet;\
+\}\
+\
+// \uc0\u35373 \u23450 \u12471 \u12540 \u12488 \u65288 rotate\u21069 \u25552 \u12289 periodDays=1\u12289 startDate=2025-09-06\u65289 \
+function ensureSettingsSheet_()\{\
+  const ss = SpreadsheetApp.getActiveSpreadsheet();\
+  var sheet = ss.getSheetByName(SETTINGS_SHEET);\
+  if (!sheet)\{\
+    sheet = ss.insertSheet(SETTINGS_SHEET);\
+    var headers = ['userKey','signalKey','order','label','periodDays','startDate'];\
+    sheet.getRange(1,1,1,headers.length).setValues([headers]);\
+\
+    var rows = [];\
+    var baseStart = '2025-09-06'; // \uc0\u12377 \u12409 \u12390 \u12398 \u22522 \u28310 \u26085 \
+    for (var i=0;i<USERS.length;i++)\{\
+      var u = USERS[i];\
+\
+      // A: \uc0\u22266 \u23450 \u30456 \u24403 \u65288 1\u20214 , periodDays=1\u65289 \
+      rows.push([u.key,'A',1,u.signals.A,1,baseStart]);\
+\
+      // B:\
+      if (u.key === 'hasegawa')\{\
+        // \uc0\u25351 \u23450 \u65306 2\u12525 \u12540 \u12486 \u65288 period=1, startDate=\u21516 \u12376 \u12391 OK\u65289 \
+        rows.push([u.key,'B',1,'\uc0\u20581 \u24247 \u65306 \u31563 \u12488 \u12524 ',1,baseStart]);\
+        rows.push([u.key,'B',2,'\uc0\u20581 \u24247 \u65306 \u24466 \u27497 \u36890 \u21220 ',1,baseStart]);\
+      \} else \{\
+        // \uc0\u12381 \u12398 \u20182 \u12518 \u12540 \u12470 \u12540 \u12399 \u22266 \u23450 \u30456 \u24403 \u65288 1\u20214 \u65289 \
+        rows.push([u.key,'B',1,u.signals.B,1,baseStart]);\
+      \}\
+\
+      // C: \uc0\u12487 \u12501 \u12457 \u12523 \u12488 \u12391  3 \u12525 \u12540 \u12486 \u65288 \u20363 \u31034 \u12290 \u20869 \u23481 \u12399 \u24460 \u12391 \u33258 \u30001 \u32232 \u38598 \u21487 \u65289 \
+      rows.push([u.key,'C',1,u.signals.C,1,baseStart]);\
+      rows.push([u.key,'C',2,u.signals.C + '\uc0\u65288 \u12496 \u12522 \u12450 \u12531 \u12488 2\u65289 ',1,baseStart]);\
+      rows.push([u.key,'C',3,u.signals.C + '\uc0\u65288 \u12496 \u12522 \u12450 \u12531 \u12488 3\u65289 ',1,baseStart]);\
+    \}\
+    sheet.getRange(2,1,rows.length,rows[0].length).setValues(rows);\
+  \}\
+  return sheet;\
+\}\
+\
+// ===== \uc0\u35373 \u23450 \u12525 \u12540 \u12489 \u65288 \u21015 \u21517 \u12505 \u12540 \u12473 \u12391 \u26580 \u36575 \u12395 \u35501 \u12416 \u65289  =====\
+function readSettings_()\{\
+  ensureSettingsSheet_();\
+  const ss = SpreadsheetApp.getActiveSpreadsheet();\
+  const sheet = ss.getSheetByName(SETTINGS_SHEET);\
+  const lastRow = sheet.getLastRow();\
+  if (lastRow < 2) return \{\};\
+\
+  // \uc0\u12504 \u12483 \u12480 \u12540 \u34892 \u12398 \u21015 \u21517 \u8594 index\
+  var header = sheet.getRange(1,1,1,sheet.getLastColumn()).getValues()[0].map(function(h)\{return String(h||'').trim();\});\
+  function idx(name)\{ var i=header.indexOf(name); return i>=0? i : -1; \}\
+  var iUser = idx('userKey');\
+  var iSig  = idx('signalKey');\
+  var iMode = idx('mode');\
+  var iOrd  = idx('order');\
+  var iLab  = idx('label');\
+  var iPer  = idx('periodDays');\
+  var iStart= idx('startDate');\
+\
+  var rows = sheet.getRange(2,1,lastRow-1, sheet.getLastColumn()).getValues();\
+\
+  // cfg[userKey][signalKey] = \{ labels:[...], periodDays:1, startDate:'YYYY-MM-DD' \}\
+  var cfg = \{\};\
+  var DEFAULT_START = '2025-09-06';\
+\
+  for (var r=0;r<rows.length;r++)\{\
+    var row = rows[r];\
+    var userKey = (iUser>=0? String(row[iUser]||'').trim() : '');\
+    var signalKey = (iSig>=0? String(row[iSig]||'').trim().toUpperCase() : '');\
+    var mode  = (iMode>=0? String(row[iMode]||'').trim().toLowerCase() : '');\
+    var order = (iOrd>=0? parseInt(row[iOrd],10)||1 : 1);\
+    var label = (iLab>=0? String(row[iLab]||'').trim() : '');\
+    var per   = (iPer>=0? (row[iPer]===''? null : (parseInt(row[iPer],10)||null)) : null);\
+    var start = (iStart>=0? String(row[iStart]||'').trim() : '');\
+\
+    if (!userKey || !signalKey || !label) continue;\
+    if (!cfg[userKey]) cfg[userKey] = \{\};\
+    if (!cfg[userKey][signalKey]) cfg[userKey][signalKey] = \{ labels: [], periodDays: null, startDate: '', mode: '' \};\
+\
+    var sigCfg = cfg[userKey][signalKey];\
+    if (mode && !sigCfg.mode)\{ sigCfg.mode = mode; \}\
+\
+    var startNorm = start ? normalizeDate_(start) : '';\
+    var entry = \{\
+      order: order,\
+      label: label,\
+      periodDays: per,\
+      startDate: startNorm\
+    \};\
+    sigCfg.labels.push(entry);\
+    if (per && (!sigCfg.periodDays || sigCfg.periodDays <= 0))\{ sigCfg.periodDays = per; \}\
+    if (startNorm)\{\
+      if (!sigCfg.startDate)\{\
+        sigCfg.startDate = startNorm;\
+      \} else if (startNorm < sigCfg.startDate)\{\
+        sigCfg.startDate = startNorm;\
+      \}\
+    \}\
+  \}\
+\
+  // \uc0\u20006 \u12409 \u26367 \u12360 \u65286 \u12501 \u12457 \u12540 \u12523 \u12496 \u12483 \u12463 \
+  for (var uk in cfg)\{\
+    for (var sk in cfg[uk])\{\
+      var obj = cfg[uk][sk];\
+      obj.labels.sort(function(a,b)\{ return a.order - b.order; \});\
+      if (!obj.labels.length)\{\
+        // \uc0\u26368 \u20302 \u38480 \u12398 \u12501 \u12457 \u12540 \u12523 \u12496 \u12483 \u12463 \
+        obj.labels = [\{ order:1, label: defaultLabel_(sk), periodDays: 1, startDate: DEFAULT_START \}];\
+      \}\
+      // periodDays \uc0\u26410 \u35373 \u23450 \u12420  startDate \u27424 \u25613 \u12398 \u26368 \u32066 \u12501 \u12457 \u12540 \u12523 \u12496 \u12483 \u12463 \
+      if (!obj.periodDays || obj.periodDays <= 0) obj.periodDays = 1;\
+      if (!obj.startDate) obj.startDate = DEFAULT_START;\
+      if (!obj.mode) obj.mode = (obj.labels.length > 1 ? 'rotate' : 'static');\
+      for (var li=0; li<obj.labels.length; li++)\{\
+        if (!obj.labels[li].periodDays || obj.labels[li].periodDays <= 0)\{\
+          obj.labels[li].periodDays = obj.periodDays;\
+        \}\
+        if (!obj.labels[li].startDate)\{\
+          obj.labels[li].startDate = obj.startDate;\
+        \} else \{\
+          obj.labels[li].startDate = normalizeDate_(obj.labels[li].startDate);\
+        \}\
+      \}\
+    \}\
+  \}\
+  return cfg;\
+\}\
+\
+function defaultLabel_(signalKey)\{\
+  if (signalKey === 'A') return '\uc0\u12471 \u12464 \u12490 \u12523 A';\
+  if (signalKey === 'B') return '\uc0\u12471 \u12464 \u12490 \u12523 B';\
+  return '\uc0\u12471 \u12464 \u12490 \u12523 C';\
+\}\
+\
+function normalizeDate_(s)\{\
+  var t = String(s||'').trim().replace(/\\//g,'-');\
+  // \uc0\u31777 \u26131 \u12501 \u12457 \u12540 \u12510 \u12483 \u12488 \u35036 \u27491 \u65288 YYYY-M-D\u8594 YYYY-MM-DD\u65289 \
+  var m = t.match(/^(\\d\{4\})-(\\d\{1,2\})-(\\d\{1,2\})$/);\
+  if (m)\{\
+    var mm = ('0'+m[2]).slice(-2), dd=('0'+m[3]).slice(-2);\
+    return m[1] + '-' + mm + '-' + dd;\
+  \}\
+  return t;\
+\}\
+\
+// \uc0\u25351 \u23450 \u26085 \u12398 \u12521 \u12505 \u12523 \u31639 \u20986 \u65288 rotate\u22266 \u23450 \u65289 \
+function computeSignalLabel_(cfgForSig, dateStr)\{\
+  if (!cfgForSig || !cfgForSig.labels || !cfgForSig.labels.length)\{\
+    return '';\
+  \}\
+  var mode = String(cfgForSig.mode || '').toLowerCase();\
+  var entries = cfgForSig.labels.map(function(x)\{\
+    return \{\
+      label: x.label,\
+      periodDays: x.periodDays || cfgForSig.periodDays || 1,\
+      startDate: x.startDate || cfgForSig.startDate || '2025-09-06'\
+    \};\
+  \});\
+  if (entries.length === 0) return '';\
+  if (mode === 'static' || entries.length === 1)\{\
+    return entries[0].label || '';\
+  \}\
+  var dayMs = 86400000;\
+  var baseTs = null;\
+  for (var i=0;i<entries.length;i++)\{\
+    var st = normalizeDate_(entries[i].startDate);\
+    var ts = new Date(st + 'T00:00:00').getTime();\
+    if (isNaN(ts)) continue;\
+    if (baseTs === null || ts < baseTs)\{ baseTs = ts; \}\
+  \}\
+  if (baseTs === null)\{\
+    var fallback = normalizeDate_(cfgForSig.startDate || '2025-09-06');\
+    baseTs = new Date(fallback + 'T00:00:00').getTime();\
+  \}\
+  if (isNaN(baseTs)) baseTs = new Date().setHours(0,0,0,0);\
+  var targetTs = new Date(normalizeDate_(dateStr) + 'T00:00:00').getTime();\
+  if (isNaN(targetTs)) targetTs = new Date().setHours(0,0,0,0);\
+  var diffDays = Math.floor((targetTs - baseTs)/dayMs);\
+  if (!isFinite(diffDays)) diffDays = 0;\
+  var totalCycle = 0;\
+  for (var j=0;j<entries.length;j++)\{\
+    var span = parseInt(entries[j].periodDays,10);\
+    if (isNaN(span) || span <= 0) span = 1;\
+    entries[j].periodDays = span;\
+    totalCycle += span;\
+  \}\
+  if (totalCycle <= 0) totalCycle = entries.length;\
+  var dayInCycle = ((diffDays % totalCycle) + totalCycle) % totalCycle;\
+  var acc = 0;\
+  for (var k=0;k<entries.length;k++)\{\
+    var dur = entries[k].periodDays;\
+    if (dayInCycle < acc + dur)\{\
+      return entries[k].label || '';\
+    \}\
+    acc += dur;\
+  \}\
+  return entries[entries.length-1].label || '';\
+\}\
+\
+function computeAllNamesForDate_(userKey, dateStr)\{\
+  var cfg = readSettings_();\
+  var ucfg = cfg[userKey] || \{\};\
+  var aName = computeSignalLabel_(ucfg['A'], dateStr) || defaultLabel_('A');\
+  var bName = computeSignalLabel_(ucfg['B'], dateStr) || defaultLabel_('B');\
+  var cName = computeSignalLabel_(ucfg['C'], dateStr) || defaultLabel_('C');\
+  return \{ aName: aName, bName: bName, cName: cName \};\
+\}\
+\
+function todayIso_()\{\
+  return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');\
+\}\
+\
+function addDaysIso_(iso, days)\{\
+  var base = new Date(normalizeDate_(iso) + 'T00:00:00');\
+  if (isNaN(base.getTime())) base = new Date();\
+  base.setDate(base.getDate() + Number(days || 0));\
+  return Utilities.formatDate(base, Session.getScriptTimeZone(), 'yyyy-MM-dd');\
+\}\
+\
+function ensureMissingDateRows_(sheet, daysBack)\{\
+  var maxDays = Math.min(Math.max(Number(daysBack || 60), 1), 365);\
+  var today = todayIso_();\
+  var earliestTarget = addDaysIso_(today, -(maxDays-1));\
+\
+  var lastRow = sheet.getLastRow();\
+  if (lastRow < 2) return;\
+\
+  var vals = sheet.getRange(2,1,lastRow-1,1).getValues();\
+  var dateSet = \{\};\
+  var minDate = null;\
+  for (var i=0;i<vals.length;i++)\{\
+    var v = vals[i][0];\
+    if (!v) continue;\
+    var iso = (v instanceof Date)\
+      ? Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd')\
+      : normalizeDate_(v);\
+    if (!iso) continue;\
+    if (iso < earliestTarget || iso > today) continue;\
+    dateSet[iso] = true;\
+    if (!minDate || iso < minDate)\{ minDate = iso; \}\
+  \}\
+  if (!minDate) minDate = earliestTarget;\
+\
+  var rowsToAdd = [];\
+  var cursor = minDate;\
+  var guard = 0;\
+  while (cursor <= today)\{\
+    if (!dateSet[cursor])\{\
+      var row = [cursor];\
+      for (var c=1;c<DATA_HEADERS.length;c++)\{ row.push(''); \}\
+      rowsToAdd.push(row);\
+      dateSet[cursor] = true;\
+    \}\
+    cursor = addDaysIso_(cursor, 1);\
+    guard++;\
+    if (guard > 370) break;\
+  \}\
+  if (rowsToAdd.length)\{\
+    var lastBefore = sheet.getLastRow();\
+    sheet.insertRowsAfter(lastBefore, rowsToAdd.length);\
+    sheet.getRange(lastBefore + 1, 1, rowsToAdd.length, DATA_HEADERS.length).setValues(rowsToAdd);\
+    var dataLastRow = sheet.getLastRow();\
+    if (dataLastRow > 1)\{\
+      sheet.getRange(2,1,dataLastRow-1,DATA_HEADERS.length).sort(\{ column: 1, ascending: true \});\
+    \}\
+  \}\
+\}\
+\
+function clearMissingNotification_(userKey, dateStr)\{\
+  if (userKey !== 'hasegawa') return;\
+  if (normalizeDate_(dateStr) !== todayIso_()) return;\
+  PropertiesService.getScriptProperties().deleteProperty('missing_notice_' + userKey);\
+\}\
+\
+function notifyMissingEntryIfNeeded_(userKey, rows)\{\
+  if (userKey !== 'hasegawa') return;\
+  var today = todayIso_();\
+  var hasToday = rows.some(function(row)\{ return row.date === today; \});\
+  var props = PropertiesService.getScriptProperties();\
+  var key = 'missing_notice_' + userKey;\
+  if (hasToday)\{\
+    props.deleteProperty(key);\
+    return;\
+  \}\
+  if (props.getProperty(key) === today) return;\
+  try \{\
+    MailApp.sendEmail(\
+      'napya0126@gmail.com',\
+      'KPI\uc0\u26410 \u20837 \u21147 \u12398 \u12362 \u30693 \u12425 \u12379 ',\
+      '\uc0\u26412 \u26085 \u65288 ' + today + '\u65289 \u12398 \u38263 \u35895 \u24029 \u12373 \u12435 \u12398 KPI\u20837 \u21147 \u12364 \u12414 \u12384 \u30906 \u35469 \u12391 \u12365 \u12414 \u12379 \u12435 \u12290 \u12372 \u30906 \u35469 \u12367 \u12384 \u12373 \u12356 \u12290 '\
+    );\
+  \} catch (err) \{\
+    Logger.log('missing-entry notification failed: ' + err);\
+  \}\
+  props.setProperty(key, today);\
+\}\
+\
+function isSignalCompleteValue_(val)\{\
+  if (!val) return false;\
+  var t = String(val).trim();\
+  if (!t) return false;\
+  if (t === '\uc0\u9711 ' || t === '\u9675 ') return true;\
+  var upper = t.toUpperCase();\
+  return upper === 'O' || upper === '\uc0\u65327 ';\
+\}\
+\
+function countCompletedSignals_(sigA, sigB, sigC)\{\
+  var total = 0;\
+  if (isSignalCompleteValue_(sigA)) total++;\
+  if (isSignalCompleteValue_(sigB)) total++;\
+  if (isSignalCompleteValue_(sigC)) total++;\
+  return total;\
+\}\
+\
+// ===== \uc0\u20844 \u38283 API =====\
+function getAppConfig()\{\
+  migrateIfNeeded_();\
+  var cfg = readSettings_();\
+  var usersView = USERS.map(function(u)\{\
+    function toClient(sk)\{\
+      var c = (cfg[u.key] && cfg[u.key][sk]) ? cfg[u.key][sk] : null;\
+      if (!c) \{\
+        return \{\
+          labels: [\{ label: u.signals[sk], periodDays: 1, startDate: '2025-09-06' \}],\
+          periodDays: 1,\
+          startDate: '2025-09-06',\
+          mode: 'static'\
+        \};\
+      \}\
+      return \{\
+        labels: c.labels.map(function(it)\{\
+          return \{\
+            label: it.label,\
+            periodDays: it.periodDays || c.periodDays || 1,\
+            startDate: it.startDate || c.startDate || '2025-09-06'\
+          \};\
+        \}),\
+        periodDays: c.periodDays || 1,\
+        startDate: c.startDate || '2025-09-06',\
+        mode: c.mode || (c.labels.length > 1 ? 'rotate' : 'static')\
+      \};\
+    \}\
+    return \{\
+      key: u.key,\
+      label: u.label,\
+      sheet: u.sheet,\
+      signals: \{ A: toClient('A'), B: toClient('B'), C: toClient('C') \}\
+    \};\
+  \});\
+  return \{ users: usersView, defaultUserKey: 'hasegawa' \};\
+\}\
+\
+function getUserSheet_(userKey)\{\
+  for (var i=0;i<USERS.length;i++)\{\
+    if (USERS[i].key === userKey) return USERS[i].sheet;\
+  \}\
+  throw new Error('Unknown user: ' + userKey);\
+\}\
+\
+function hasRow(userKey, dateStr)\{\
+  var sheet = ensureDataSheet_(getUserSheet_(userKey));\
+  var lastRow = sheet.getLastRow();\
+  if (lastRow < 2) return false;\
+  var vals = sheet.getRange(2,1,lastRow-1,1).getValues();\
+  var target = normalizeDate_(dateStr);\
+  for (var i=0;i<vals.length;i++)\{\
+    var v = vals[i][0];\
+    var vDate = (typeof v === 'string') ? normalizeDate_(v) : Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');\
+    if (vDate === target) return true;\
+  \}\
+  return false;\
+\}\
+\
+function getData(userKey, daysBack)\{\
+  var sheet = ensureDataSheet_(getUserSheet_(userKey));\
+  ensureMissingDateRows_(sheet, daysBack);\
+  var N = Number(daysBack || 60);\
+  var lastRow = sheet.getLastRow();\
+  if (lastRow < 2) return [];\
+  var rng = sheet.getRange(2,1,lastRow-1,DATA_HEADERS.length).getValues();\
+  var today = new Date();\
+  var since = new Date(today.getTime() - N*24*60*60*1000);\
+  var out = [];\
+  for (var i=0;i<rng.length;i++)\{\
+    var r = rng[i];\
+    var d = (typeof r[0] === 'string') ? new Date(normalizeDate_(r[0])) : r[0];\
+    if (!d || isNaN(d)) continue;\
+    if (d >= since)\{\
+      out.push(\{\
+        date: Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'),\
+        mood: String(r[1] || ''),\
+        sigA: String(r[2] || ''),\
+        sigB: String(r[3] || ''),\
+        sigC: String(r[4] || ''),\
+        sigAName: String(r[5] || ''),\
+        sigBName: String(r[6] || ''),\
+        sigCName: String(r[7] || ''),\
+        notes: String(r[8] || ''),\
+        completedSignals: countCompletedSignals_(r[2], r[3], r[4])\
+      \});\
+    \}\
+  \}\
+  out.sort(function(a,b)\{ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); \});\
+  notifyMissingEntryIfNeeded_(userKey, out);\
+  return out;\
+\}\
+\
+// \uc0\u20445 \u23384 \u65288 \u23436 \u20840  upsert\u65289 : Mood/A/B/C \u19978 \u26360 \u12365 \u12289 Notes \u36861 \u35352 \u65288 \u31354 \u12394 \u12425 \u20445 \u25345 \u65289 \u12289 A/B/C \u21517 \u12434 \u21516 \u26178 \u20445 \u23384 \
+function upsertDay(userKey, payload)\{\
+  if (!userKey) throw new Error('userKey is required');\
+  if (!payload || !payload.date) throw new Error('date is required');\
+\
+  var sheet = ensureDataSheet_(getUserSheet_(userKey));\
+  ensureMissingDateRows_(sheet, 365);\
+  var lastRow = sheet.getLastRow();\
+  var dateStr = normalizeDate_(String(payload.date));\
+  var mood = String(payload.mood || '').toUpperCase();\
+  var sigA = String(payload.sigA || '').toUpperCase();\
+  var sigB = String(payload.sigB || '').toUpperCase();\
+  var sigC = String(payload.sigC || '').toUpperCase();\
+  var notesIn = String(payload.notes || '').trim();\
+\
+  // \uc0\u24403 \u26085 \u34920 \u31034 \u21517 \u65288 A/B/C\u65289 \
+  var names = computeAllNamesForDate_(userKey, dateStr);\
+\
+  var targetRow = -1;\
+  if (lastRow >= 2)\{\
+    var vals = sheet.getRange(2,1,lastRow-1,1).getValues();\
+    for (var i=0;i<vals.length;i++)\{\
+      var v = vals[i][0];\
+      var vDate = (typeof v === 'string') ? normalizeDate_(v) : Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');\
+      if (vDate === dateStr)\{ targetRow = i+2; break; \}\
+    \}\
+  \}\
+\
+  if (targetRow === -1)\{\
+    var notesToSave = notesIn;\
+    var row = [dateStr, mood, sigA, sigB, sigC, names.aName, names.bName, names.cName, notesToSave];\
+    sheet.appendRow(row);\
+  \} else \{\
+    var existing = sheet.getRange(targetRow,1,1,DATA_HEADERS.length).getValues()[0];\
+    var existingNotes = String(existing[8] || '');\
+    var mergedNotes = existingNotes;\
+    if (notesIn)\{\
+      mergedNotes = existingNotes ? (existingNotes + NOTES_APPEND_SEPARATOR + notesIn) : notesIn;\
+    \}\
+    var row2 = [dateStr, mood, sigA, sigB, sigC, names.aName, names.bName, names.cName, mergedNotes];\
+    sheet.getRange(targetRow,1,1,DATA_HEADERS.length).setValues([row2]);\
+  \}\
+  clearMissingNotification_(userKey, dateStr);\
+  return \{ ok:true \};\
+\}\
+\
+// \uc0\u26356 \u26032 \u65288 \u37096 \u20998 \u26356 \u26032 \u65289 : \u26082 \u23384 \u12398 \u12415 \u12290 Mood/A/B/C \u19978 \u26360 \u12365 \u12289 Notes \u36861 \u35352 \u12289 A/B/C \u21517 \u12434 \u21516 \u26178 \u20445 \u23384 \
+function updateDayPartial(userKey, payload)\{\
+  if (!userKey) throw new Error('userKey is required');\
+  if (!payload || !payload.date) throw new Error('date is required');\
+\
+  var sheet = ensureDataSheet_(getUserSheet_(userKey));\
+  ensureMissingDateRows_(sheet, 365);\
+  var lastRow = sheet.getLastRow();\
+  var dateStr = normalizeDate_(String(payload.date));\
+  var mood = String(payload.mood || '').toUpperCase();\
+  var sigA = String(payload.sigA || '').toUpperCase();\
+  var sigB = String(payload.sigB || '').toUpperCase();\
+  var sigC = String(payload.sigC || '').toUpperCase();\
+  var notesIn = String(payload.notes || '').trim();\
+\
+  // \uc0\u24403 \u26085 \u34920 \u31034 \u21517 \u65288 A/B/C\u65289 \
+  var names = computeAllNamesForDate_(userKey, dateStr);\
+\
+  var targetRow = -1;\
+  if (lastRow >= 2)\{\
+    var vals = sheet.getRange(2,1,lastRow-1,1).getValues();\
+    for (var i=0;i<vals.length;i++)\{\
+      var v = vals[i][0];\
+      var vDate = (typeof v === 'string') ? normalizeDate_(v) : Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');\
+      if (vDate === dateStr)\{ targetRow = i+2; break; \}\
+    \}\
+  \}\
+  if (targetRow === -1)\{\
+    throw new Error('\uc0\u25351 \u23450 \u26085 \u20184 \u12398 \u35352 \u37682 \u12364 \u12354 \u12426 \u12414 \u12379 \u12435 \u12290 \u20808 \u12395 \u12300 \u20445 \u23384 \u12301 \u12391 \u20316 \u25104 \u12375 \u12390 \u12367 \u12384 \u12373 \u12356 \u12290 ');\
+  \}\
+\
+  var existing = sheet.getRange(targetRow,1,1,DATA_HEADERS.length).getValues()[0];\
+  var existingNotes = String(existing[8] || '');\
+  var mergedNotes = existingNotes;\
+  if (notesIn)\{\
+    mergedNotes = existingNotes ? (existingNotes + NOTES_APPEND_SEPARATOR + notesIn) : notesIn;\
+  \}\
+\
+  var row = [dateStr, mood, sigA, sigB, sigC, names.aName, names.bName, names.cName, mergedNotes];\
+  sheet.getRange(targetRow,1,1,DATA_HEADERS.length).setValues([row]);\
+  clearMissingNotification_(userKey, dateStr);\
+  return \{ ok:true \};\
+\}\
+\
+// Web\uc0\u12450 \u12503 \u12522 \
+function doGet(e)\{\
+  migrateIfNeeded_();\
+  const t = HtmlService.createTemplateFromFile('Index');\
+  return t.evaluate()\
+    .setTitle('KPI & Mood Tracker')\
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);\
+\}\
+\
+function include(filename)\{\
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();\
+\}\
+}

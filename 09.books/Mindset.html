@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>『マインドセット』- あなたの人生を変える一冊</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+            line-height: 1.8;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .hero {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+        
+        .hero h1 {
+            font-size: 2.8em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            line-height: 1.3;
+        }
+        
+        .book-info {
+            background: rgba(255,255,255,0.2);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .book-info p {
+            font-size: 1.1em;
+            margin: 8px 0;
+        }
+        
+        .content {
+            padding: 50px 40px;
+        }
+        
+        .section {
+            margin-bottom: 50px;
+        }
+        
+        .section-title {
+            font-size: 2em;
+            color: #f5576c;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 4px solid #f5576c;
+            font-weight: bold;
+        }
+        
+        .highlight-box {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 30px;
+            border-radius: 15px;
+            border-left: 6px solid #f5576c;
+            margin: 25px 0;
+            font-size: 1.15em;
+            line-height: 1.9;
+        }
+        
+        .story-box {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin: 25px 0;
+            border: 2px solid #e9ecef;
+        }
+        
+        .story-box h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .mindset-card {
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .fixed-mindset {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            border: 3px solid #ff6b6b;
+        }
+        
+        .growth-mindset {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+            border: 3px solid #4ecdc4;
+        }
+        
+        .mindset-card h3 {
+            font-size: 1.6em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        
+        .mindset-card ul {
+            list-style: none;
+            text-align: left;
+            margin-top: 20px;
+        }
+        
+        .mindset-card li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .mindset-card li:before {
+            content: "→ ";
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .impact-list {
+            background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin: 25px 0;
+        }
+        
+        .impact-list h3 {
+            font-size: 1.5em;
+            color: #764ba2;
+            margin-bottom: 20px;
+        }
+        
+        .impact-list ul {
+            list-style: none;
+        }
+        
+        .impact-list li {
+            padding: 15px;
+            margin: 10px 0;
+            background: white;
+            border-radius: 10px;
+            font-size: 1.1em;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .impact-list li:before {
+            content: "✨ ";
+            font-size: 1.3em;
+        }
+        
+        .cta-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+            margin-top: 50px;
+        }
+        
+        .cta-section h2 {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .cta-button {
+            display: inline-block;
+            background: #f5576c;
+            color: white;
+            padding: 20px 50px;
+            font-size: 1.5em;
+            text-decoration: none;
+            border-radius: 50px;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            font-weight: bold;
+        }
+        
+        .cta-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            background: #ff6b7a;
+        }
+        
+        .quote {
+            font-size: 1.3em;
+            font-style: italic;
+            text-align: center;
+            padding: 30px;
+            color: #555;
+            background: #f8f9fa;
+            border-left: 5px solid #764ba2;
+            border-right: 5px solid #764ba2;
+            margin: 30px 0;
+            border-radius: 10px;
+        }
+        
+        .emphasis {
+            color: #f5576c;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        @media (max-width: 768px) {
+            .comparison {
+                grid-template-columns: 1fr;
+            }
+            
+            .hero h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <h1>『マインドセット「やればできる！」の研究』</h1>
+            <div class="book-info">
+                <p><strong>著者：</strong>キャロル・S・ドゥエック（Carol S. Dweck）</p>
+                <p><strong>原題：</strong>Mindset: The New Psychology of Success</p>
+                <p><strong>専門：</strong>スタンフォード大学心理学教授</p>
+                <p><strong>実績：</strong>30年以上の研究に基づく、人間の成長と成功の科学</p>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="section">
+                <div class="highlight-box">
+                    <p style="font-size: 1.25em; font-weight: bold; margin-bottom: 15px;">
+                        あなたは今、こんな場面に直面していませんか？
+                    </p>
+                    <p>
+                        デモ環境の設定で予期せぬエラーが発生。エンジニアに聞くべきか、自分で調べるべきか迷う。「自分は技術者じゃないから…」と思いかける。<br><br>
+                        新しいAI機能の提案をしたいが、「技術的な知識が不足している自分が提案しても…」と躊躇する。<br><br>
+                        Vettyの契約書生成スクリプトをもっと改善したいが、「プログラミングの専門家じゃないし…」と諦めかける。
+                    </p>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">あなたが抱える本当の課題</h2>
+                <p style="font-size: 1.15em; line-height: 2;">
+                    酪農家出身で、今は獣医療系スタートアップの最前線にいるあなた。業務改善やAI活用、テクノロジーによる現場支援という、まさに未来を作る領域で戦っています。
+                </p>
+                <p style="font-size: 1.15em; line-height: 2; margin-top: 20px;">
+                    しかし、日々こんな声が頭の中で囁きませんか？<br>
+                    <span class="emphasis">「自分は技術者じゃないから…」</span><br>
+                    <span class="emphasis">「プログラミングの専門知識がないから…」</span><br>
+                    <span class="emphasis">「今さら学んでも追いつけないかも…」</span>
+                </p>
+                <div class="quote">
+                    「能力は生まれつき決まっている」という思い込みが、<br>
+                    あなたの可能性に蓋をしているのです。
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">この本が持つ革命的な洞察</h2>
+                <p style="font-size: 1.15em; line-height: 2; margin-bottom: 25px;">
+                    ドゥエック教授は30年以上にわたる研究で、<span class="emphasis">人の成功を決めるのは才能ではなく「マインドセット」</span>だという事実を発見しました。そして、世界中の何万人もの人生を変えてきたのです。
+                </p>
+                
+                <div class="comparison">
+                    <div class="mindset-card fixed-mindset">
+                        <h3>❌ 固定マインドセット</h3>
+                        <p style="font-weight: bold; margin-top: 15px;">「能力は生まれつき決まっている」</p>
+                        <ul>
+                            <li>新しい挑戦を避ける</li>
+                            <li>失敗を自分の限界の証拠と見る</li>
+                            <li>努力は才能のない証拠だと思う</li>
+                            <li>他人の成功に脅威を感じる</li>
+                            <li>批判に防御的になる</li>
+                        </ul>
+                    </div>
+                    <div class="mindset-card growth-mindset">
+                        <h3>✅ 成長マインドセット</h3>
+                        <p style="font-weight: bold; margin-top: 15px;">「能力は努力で伸ばせる」</p>
+                        <ul>
+                            <li>新しい挑戦を歓迎する</li>
+                            <li>失敗を学習の機会と見る</li>
+                            <li>努力は成長の道だと信じる</li>
+                            <li>他人の成功から学ぶ</li>
+                            <li>批判を成長の糧にする</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">心を揺さぶる実例：あなたと同じ立場の人々の物語</h2>
+                
+                <div class="story-box">
+                    <h3>📖 事例1：40歳でプログラミングを始めた医療従事者</h3>
+                    <p>
+                        ある看護師は40歳まで「自分は文系だから」とコンピュータを避けていました。しかし、電子カルテシステムの導入プロジェクトに関わったことをきっかけに、少しずつプログラミングを学び始めました。<br><br>
+                        最初は「if文って何？」というレベル。周りの若手エンジニアを見て、何度も「自分には無理かも」と思いました。<br><br>
+                        <span class="emphasis">しかし、この本を読んで「まだ…できていない」という言葉を知り、失敗を学習の証拠と捉え直しました。</span><br><br>
+                        3年後、彼女は医療現場の課題を深く理解したうえで、現場スタッフが本当に使いやすいシステムを自ら設計・開発できるまでになりました。「技術者じゃない自分だからこそ、現場の視点で作れる」と語っています。
+                    </p>
+                </div>
+                
+                <div class="story-box">
+                    <h3>📖 事例2：「才能がない」と諦めかけた起業家</h3>
+                    <p>
+                        ある農業系スタートアップの創業者は、投資家から「あなたには起業家の才能がない」と何度も言われました。プレゼンは下手、数字は弱い、技術も分からない。<br><br>
+                        しかし彼は、ドゥエック教授の研究に出会い、<span class="emphasis">「才能」ではなく「学習プロセス」に焦点を当てる</span>ことを学びました。<br><br>
+                        毎回のプレゼンを録画して分析し、財務の本を20冊読破し、週末にプログラミング教室に通いました。失敗するたびに「まだプレゼンが上手くなっていない」「まだ財務を理解していない」と、「まだ」という言葉を使いました。<br><br>
+                        5年後、彼の会社は業界トップクラスに成長。「才能がないと言われたことが、最高の贈り物だった」と語っています。
+                    </p>
+                </div>
+                
+                <div class="story-box">
+                    <h3>📖 事例3：あるベテラン獣医師の変化</h3>
+                    <p>
+                        20年のキャリアを持つベテラン獣医師が、新しいクラウドシステムの導入に強く反対していました。「自分は診療の専門家であって、ITの専門家じゃない。若い子にやってもらえばいい」と。<br><br>
+                        しかし、この本を読んだスタッフの一人が「先生、これ読んでみてください」と渡しました。<br><br>
+                        <span class="emphasis">本の中に「専門家ほど固定マインドセットに陥りやすい」という一文を見つけた瞬間、彼の何かが変わりました。</span><br><br>
+                        「20年のキャリアが、自分を成長から遠ざけていたのか」と気づいた彼は、60歳を目前にして、毎日30分ずつシステムの使い方を学び始めました。<br><br>
+                        半年後、彼は若手スタッフよりも効率的にシステムを使いこなし、さらに現場視点での改善提案を次々と出すようになりました。「学ぶのに遅すぎることはない。むしろ、経験があるからこそ、新しいツールの価値が分かる」と。
+                    </p>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">なぜ「今」あなたにこの本が必要なのか</h2>
+                <p style="font-size: 1.15em; line-height: 2; margin-bottom: 25px;">
+                    あなたのワークスペースを見てください。契約書自動生成スクリプト、デモ環境の構築ファイル、KPI管理システム、日程調整の自動化…。<br><br>
+                    <span class="emphasis">あなたはすでに、「技術者じゃない」と言いながら、技術で現場を変える仕事をしているのです。</span>
+                </p>
+                
+                <div class="highlight-box">
+                    <p style="font-size: 1.2em; font-weight: bold; margin-bottom: 20px;">
+                        しかし、こんな瞬間に躊躇していませんか？
+                    </p>
+                    <ul style="list-style: none; padding-left: 0;">
+                        <li style="padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1);">
+                            🔹 <strong>Google Apps Scriptをもっと高度に使いたい</strong>が、「自分のレベルじゃ無理」と思う
+                        </li>
+                        <li style="padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1);">
+                            🔹 <strong>Python のスクリプトを改善したい</strong>が、「エンジニアに頼んだ方が早い」と諦める
+                        </li>
+                        <li style="padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1);">
+                            🔹 <strong>新しいAI技術を提案したい</strong>が、「技術的バックグラウンドがない自分が言っても…」と躊躇する
+                        </li>
+                        <li style="padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.1);">
+                            🔹 <strong>エラーが出たとき</strong>に、「やっぱり自分には向いてない」と感じる
+                        </li>
+                        <li style="padding: 12px 0;">
+                            🔹 <strong>もっと学びたい気持ち</strong>はあるのに、「今さら…」という声が邪魔をする
+                        </li>
+                    </ul>
+                </div>
+                
+                <p style="font-size: 1.15em; line-height: 2; margin-top: 30px;">
+                    <span class="emphasis">これらは全て、「固定マインドセット」があなたに囁いている声です。</span><br><br>
+                    酪農の現場を知り、獣医療の課題を理解し、今テクノロジーで現場を変えようとしているあなたこそ、まさに成長マインドセットが最も威力を発揮する場所にいるのです。
+                </p>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">この本があなたにもたらす具体的な変化</h2>
+                
+                <div class="impact-list">
+                    <h3>🎯 明日から変わる、あなたの思考と行動</h3>
+                    <ul>
+                        <li>
+                            <strong>エラーが「失敗」ではなく「学習の証拠」に変わる</strong><br>
+                            「なぜエラーが出たのか？」と好奇心を持って調べられるようになります。StackOverflowで検索することが、恥ずかしいことではなく、成長の一歩だと感じられます。
+                        </li>
+                        <li>
+                            <strong>「まだ」という言葉が、あなたの武器になる</strong><br>
+                            「できない」→「まだ、できていない」。この一言が、諦めを可能性に変えます。「Pythonを理解していない」ではなく「まだPythonを理解していない」。この違いが、あなたの人生を変えます。
+                        </li>
+                        <li>
+                            <strong>他者への質問が「弱さ」ではなく「強さ」に変わる</strong><br>
+                            エンジニアに質問することが、「自分の無知を晒すこと」ではなく「より深く理解するための積極的な行動」だと捉えられます。質問の質も上がります。
+                        </li>
+                        <li>
+                            <strong>挑戦の基準が「成功できるか」から「成長できるか」に変わる</strong><br>
+                            新しいAI機能の提案、複雑なスクリプトの改善、未知の技術領域への踏み込み…。「失敗しないか」ではなく「何を学べるか」で判断できるようになります。
+                        </li>
+                        <li>
+                            <strong>あなたの「非専門性」が最大の強みに変わる</strong><br>
+                            「技術者じゃない」ことが弱みではなく、現場を知る者だけが持つ独自の視点だと気づきます。現場とテクノロジーの橋渡しができる人材は、実は最も希少で価値があるのです。
+                        </li>
+                        <li>
+                            <strong>酪農という原点が、あなたの強固な基盤になる</strong><br>
+                            朝4時起き、365日休みなし、予測不可能な自然と動物たち。酪農で培った粘り強さ、観察力、問題解決力こそが、テクノロジー領域でも通用する「真の才能」だと理解できます。
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2 class="section-title">最後に：この本は「読み物」ではなく「武器」です</h2>
+                <p style="font-size: 1.15em; line-height: 2;">
+                    『マインドセット』は、自己啓発書でも、単なる心理学の本でもありません。<br><br>
+                    <span class="emphasis" style="font-size: 1.2em;">これは、あなたの脳の使い方を根本から変えるための「実践的マニュアル」です。</span><br><br>
+                    スタンフォード大学で30年以上研究され、マイクロソフトのCEOサティア・ナデラが全社員に推奨し、世界中のトップアスリート、経営者、教育者が実践している科学的メソッドです。<br><br>
+                    読み終わったとき、あなたはこう思うでしょう：<br><br>
+                    <span style="font-size: 1.15em; color: #764ba2; font-weight: bold;">
+                    「これまで自分の可能性に蓋をしていたのは、自分自身だったのか」と。
+                    </span><br><br>
+                    そして翌朝、いつもなら躊躇していたコードの一行を、恐れずに書き始めるでしょう。<br>
+                    エラーが出ても、「よし、何か学べる」と思えるでしょう。<br>
+                    「技術者じゃないから」という言い訳が、もう口から出なくなるでしょう。<br><br>
+                    <span class="emphasis" style="font-size: 1.25em;">
+                    酪農の現場で培った粘り強さと、獣医療の現場を変えたいという情熱を持つあなたなら、この本の力を最大限に引き出せます。
+                    </span>
+                </p>
+                
+                <div class="quote">
+                    「あなたに必要なのは、才能ではない。<br>
+                    成長し続けるためのマインドセットだ。」<br>
+                    ー キャロル・S・ドゥエック
+                </div>
+            </div>
+        </div>
+        
+        <div class="cta-section">
+            <h2>さあ、今すぐ人生を変える第一歩を</h2>
+            <p style="font-size: 1.2em; margin-bottom: 30px;">
+                この本を開いた瞬間から、<br>
+                あなたの「できない」は「まだ、できていない」に変わります。
+            </p>
+            <a href="https://www.amazon.co.jp/dp/4062816089" class="cta-button" target="_blank">
+                📚 Amazonで今すぐ購入する
+            </a>
+            <p style="margin-top: 30px; font-size: 1.1em; opacity: 0.9;">
+                ※ 日本語翻訳版：草思社刊<br>
+                ※ Kindle版も利用可能です
+            </p>
+        </div>
+    </div>
+</body>
+</html>

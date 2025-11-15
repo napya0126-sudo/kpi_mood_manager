@@ -1,0 +1,10 @@
+userKey,signalKey,mode,order,label,periodDays,startDate
+hasegawa,A,static,1,英語：シャドテン提出＋Duo/mikan,,
+hasegawa,B,static,1,読書：英語本と通常本それぞれ1P,,
+hasegawa,C,rotate,1,健康：筋トレ,2,2025-09-06
+hasegawa,C,rotate,2,健康：徒歩通勤,2,2025-09-07
+maruyama,A,static,1,自炊,,
+maruyama,B,static,1,健康：筋トレor 散歩,,
+maruyama,C,rotate,1,学び：動画/読書,3,2025-09-06
+maruyama,C,rotate,2,学び：動画/記事1本（バリアント2）,3,2025-09-07
+maruyama,C,rotate,3,学び：動画/記事1本（バリアント3）,3,2025-09-08

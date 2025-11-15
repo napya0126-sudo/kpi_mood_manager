@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT導入補助金 交付決定後の流れ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Hiragino Sans', 'Yu Gothic', 'Meirio', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .flow-container {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .step {
+            position: relative;
+            margin-bottom: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .step:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .step-number {
+            position: absolute;
+            left: 25px;
+            top: 25px;
+            width: 45px;
+            height: 45px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            border: 3px solid #333;
+            color: #000;
+            z-index: 10;
+        }
+        
+        .step-content {
+            margin-left: 70px;
+        }
+        
+        .step-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .step-description {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .step-0 {
+            background: linear-gradient(135deg, #FF6B6B 0%, #FF8E8E 100%);
+            color: white;
+        }
+        
+        .step-0 .step-title,
+        .step-0 .step-description {
+            color: white;
+        }
+        
+        .step-1, .step-2, .step-4 {
+            background: linear-gradient(135deg, #4ECDC4 0%, #6FE7DD 100%);
+            color: white;
+        }
+        
+        .step-1 .step-title,
+        .step-1 .step-description,
+        .step-2 .step-title,
+        .step-2 .step-description,
+        .step-4 .step-title,
+        .step-4 .step-description {
+            color: white;
+        }
+        
+        .step-3 {
+            background: linear-gradient(135deg, #FFE66D 0%, #FFF59D 100%);
+            border: 4px solid #FF6B6B;
+        }
+        
+        .step-5 {
+            background: linear-gradient(135deg, #95E1D3 0%, #B5F1E3 100%);
+            color: white;
+        }
+        
+        .step-5 .step-title,
+        .step-5 .step-description {
+            color: #333;
+        }
+        
+        .arrow {
+            text-align: center;
+            font-size: 30px;
+            color: #667eea;
+            margin: -15px 0;
+            position: relative;
+            z-index: 5;
+        }
+        
+        .warning-box {
+            background: #FFF4E6;
+            border: 3px solid #FF6B6B;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 30px 0;
+        }
+        
+        .warning-title {
+            display: flex;
+            align-items: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #FF6B6B;
+            margin-bottom: 15px;
+        }
+        
+        .warning-icon {
+            width: 40px;
+            height: 40px;
+            background: #FF6B6B;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+        
+        .warning-content {
+            color: #333;
+            line-height: 1.8;
+        }
+        
+        .attention-list {
+            margin-top: 40px;
+            padding-top: 40px;
+            border-top: 3px solid #667eea;
+        }
+        
+        .attention-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .attention-item {
+            background: #FFF4E6;
+            border-left: 6px solid #FF6B6B;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+        
+        .attention-item-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #FF6B6B;
+            margin-bottom: 10px;
+        }
+        
+        .attention-item-content {
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+            color: #999;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>IT導入補助金 交付決定後の流れ</h1>
+        
+        <div class="flow-container">
+            <!-- ステップ1: 契約 -->
+            <div class="step step-1">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <div class="step-title">📝 契約書の発行・締結</div>
+                    <div class="step-description">
+                        IT導入支援事業者と契約を締結します
+                    </div>
+                </div>
+            </div>
+            
+            <div class="arrow">↓</div>
+            
+            <!-- ステップ2: 導入 -->
+            <div class="step step-2">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <div class="step-title">📦 ITツールの導入・納品</div>
+                    <div class="step-description">
+                        ITツールの導入作業を実施<br>
+                        納品書・検収書を必ず保管してください
+                    </div>
+                </div>
+            </div>
+            
+            <div class="arrow">↓</div>
+            
+            <!-- ステップ3: 支払い（強調） -->
+            <div class="step step-3">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <div class="step-title">💰 お支払い（全額一括）</div>
+                    <div class="step-description">
+                        <strong>口座振替</strong>でお支払いいただきます<br>
+                        支払い証憑を必ず保管してください
+                    </div>
+                </div>
+            </div>
+            
+            <div class="warning-box">
+                <div class="warning-title">
+                    <div class="warning-icon">!</div>
+                    <span>重要：補助金は後払いです</span>
+                </div>
+                <div class="warning-content">
+                    まずは全額をご自身で支払い、後で補助金が入金されます。<br>
+                    補助金が入るまで一旦自己負担となりますので、ご注意ください。
+                </div>
+            </div>
+            
+            <div class="arrow">↓</div>
+            
+            <!-- ステップ4: 実績報告 -->
+            <div class="step step-4">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <div class="step-title">📄 実績報告の提出（マイページ）</div>
+                    <div class="step-description">
+                        申請マイページから書類一式を添付して提出<br>
+                        IT導入支援事業者が確認後、事務局に提出します
+                    </div>
+                </div>
+            </div>
+            
+            <div class="arrow">↓</div>
+            
+            <!-- ステップ5: 入金 -->
+            <div class="step step-5">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <div class="step-title">✅ 補助金の入金</div>
+                    <div class="step-description">
+                        事務局の審査・承認後、約1ヶ月で指定口座に入金されます
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            ご不明な点がございましたら、いつでもお気軽にお問い合わせください。
+        </div>
+    </div>
+</body>
+</html>
+

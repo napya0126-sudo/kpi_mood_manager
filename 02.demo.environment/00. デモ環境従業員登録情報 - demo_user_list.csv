@@ -1,0 +1,25 @@
+PDF対象,解説動画,ログインID,病院名,宛先,送付先メール,パスワード,開始日,終了日,ステータス,PDF URL（00.デモ環境（デモ用））,担当者,CC,最終更新日時
+FALSE,FALSE,demo_user1,甲斐動物病院,a,a,m7545y55n4hn,2025/08/31,2025/09/15,期限延長,,,,
+FALSE,FALSE,demo_user2,石田ようこ,a,a,re5erm75pmmy,2025/08/28,2025/09/12,期限切れ,,,,
+FALSE,FALSE,demo_user3,ネクスト動物医療センター,a,a,YJJA33yh3FRF,2025/09/10,2025/09/25,期限切れ,,,,
+FALSE,FALSE,demo_user4,七光台どうぶつ病院,a,a,5r3ppyhthnm4,2025/09/01,2025/09/16,期限切れ,,,,
+FALSE,FALSE,demo_user5,佐々木萌美様,a,a,HPeE4p4mRnh3,2025/09/01,2025/09/16,期限切れ,,,,
+FALSE,FALSE,demo_user6,倉敷愛護動物病院,a,a,vetty789456123,2025/07/11,2025/07/26,期限切れ,,,,2025/09/10
+FALSE,FALSE,demo_user7,まさの森・動物病院,a,a,ZuFkgd9GCVna,2025/09/10,2025/09/25,期限切れ,,,,
+FALSE,FALSE,demo_user8,倉敷ペットクリニック,a,a,rytmye3pphfn,2025/08/15,2025/08/30,期限切れ,,,,2025/09/10
+FALSE,FALSE,demo_user9,古谷動物病院,a,a,xN9SrXJ1TGwl,2025/09/05,2025/09/20,期限切れ,,,,
+FALSE,FALSE,demo_user10,いわせ犬猫クリニック,a,a,1EDKMvmj4Eja,2025/09/08,2025/09/23,期限切れ,,,,
+FALSE,FALSE,demo_user11,おざき動物病院,a,a,33hm7rNYJLyr,2025/09/10,2025/11/07,期限延長,,長谷川,vetty_contact@motocle.com,
+FALSE,FALSE,demo_user6,あさか台どうぶつ医療センター,,,fFc5Gg3xhwPN,2025/09/23,2025/10/31,期限延長,https://drive.google.com/file/d/1mo7xdiArzIhK6KO2Iaa11odOY3OhXI6D/view?usp=drivesdk,長谷川,vetty_contact@motocle.com,2025/09/23
+FALSE,FALSE,demo_user8,越谷どうぶつ病院,a,a,GtZ2P42KYzzJ,2025/09/24,2025/10/09,期限切れ,https://drive.google.com/file/d/1y2-iyU3fnbbenlwX-hsIqLnG-cFAaukE/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/09/24
+FALSE,FALSE,demo_user2,敦賀どうぶつ病院,,,JZq8D8NdrA9E,2025/10/06,2025/10/21,期限切れ,https://drive.google.com/file/d/1cYjnjwR5B_dMGNVcU-F2TSfb2tIkqI0x/view?usp=drivesdk,長谷川,vetty_contact@motocle.com,2025/10/06
+FALSE,FALSE,demo_user10,都城MJ動物医療センター,a,a,bsjZSo02kgvb5,2025/10/13,2025/11/10,アクティブ,https://drive.google.com/file/d/114-uUHoWXA6axw5oUU0n17KMFcQYEDYP/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/15
+FALSE,FALSE,demo_user8,扇や動物診療所,a,a,QyKQnteFa4EC,2025/10/15,2025/10/30,期限切れ,https://drive.google.com/file/d/1hoJi2MeV1S9miYJNpDdUvEfqhhqMHCo_/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/15
+FALSE,FALSE,demo_user4,森の樹どうぶつ病院,a,a,EEa2BAVEd4T2,2025/10/15,2025/10/30,期限切れ,https://drive.google.com/file/d/1x5YOBznrYGspsCucCPhstYSlOXE3tTIl/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/15
+FALSE,FALSE,demo_user5,ユウカリ動物病院,a,a,WN5syP8MX4ja,2025/10/21,2025/11/05,アクティブ,https://drive.google.com/file/d/178YSO0xm53upvuFY-Sm5QcfpD_DY2lSN/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/21
+FALSE,FALSE,demo_user9,横浜もみじ動物病院 ,a,a,AYcgMJCtzKB7,2025/10/21,2025/11/05,アクティブ,https://drive.google.com/file/d/1vSR48XQC9TSxn4MzFLV2uTdOriz04Waq/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/21
+FALSE,FALSE,demo_user2,新規御開業病院（古宮 英明 先生）,a,a,HYEZVpydcA43,2025/10/23,2025/11/07,アクティブ,https://drive.google.com/file/d/1tAyuGfX_xGMe0hhRyKpZSDPExFohT3NK/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/23
+FALSE,FALSE,demo_user3,北摂ライフサポート動物病院,,,2WCCs2ws3pfF,2025/10/24,2025/11/08,期限延長,https://drive.google.com/file/d/11NkVsDB4bybgpf9ReIw8_3ICf9yYYdeP/view?usp=drivesdk,長谷川,vetty_contact@motocle.com,2025/10/24
+FALSE,FALSE,demo_user12,七光台どうぶつ病院,,,37AJMzFqzfSZ,2025/10/25,2025/11/09,アクティブ,https://drive.google.com/file/d/1NfJTcg9MwJtARiKsyT-PQQJcpHcEjKyp/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/25
+FALSE,FALSE,demo_user13,いなみ動物病院,,,8wnGz7wQbC5S,2025/10/25,2025/11/09,アクティブ,https://drive.google.com/file/d/18hM1FGK0UDwkN0_tGC5rQ2kZAuRagw_a/view?usp=drivesdk,坂本,vetty_contact@motocle.com,2025/10/25
+TRUE,TRUE,demo_user4,みずほ台動物病院,早坂惇郎 様,junrohayasaka@kf7.so-net.ne.jp,aPcAt39ESTJ3,2025/10/31,2025/11/15,アクティブ,https://drive.google.com/file/d/1qf_gzxWaDClcEQWlUv7nUYAeuV3ADXqX/view?usp=drivesdk,長谷川,vetty_contact@motocle.com,2025/10/31

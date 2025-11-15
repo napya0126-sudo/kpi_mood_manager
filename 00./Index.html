@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KPI & Mood Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      .btn { padding: 0.5rem 0.75rem; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 0.9rem; }
+      .btn-big { padding: 0.75rem 1rem; border-radius: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-weight: 600; }
+      .card { background: #fff; border-radius: 1rem; box-shadow: 0 1px 4px rgba(0,0,0,0.06); padding: 1rem; }
+      @media (min-width: 768px){ .card{ padding: 1.5rem; } }
+      #sigA, #sigB, #sigC { font-style: normal !important; }
+      .btn, .btn-big { cursor: pointer; touch-action: manipulation; }
+      .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 50; }
+      .modal { background: #fff; max-width: 720px; width: calc(100% - 2rem); border-radius: 1rem; padding: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    </style>
+  </head>
+  <body class="bg-gray-100">
+    <div class="max-w-5xl mx-auto p-4 md:p-8">
+      <h1 class="text-3xl md:text-5xl font-extrabold mb-6">KPI & Mood Tracker</h1>
+
+      <!-- ユーザー切替 -->
+      <div class="card mb-6">
+        <div class="flex flex-col md:flex-row md:items-end gap-3">
+          <div class="flex-1">
+            <label for="userSel" class="block text-xl font-semibold mb-1">ユーザー</label>
+            <select id="userSel" class="border rounded-xl px-4 py-3 w-full text-xl"></select>
+            <div class="text-xs text-gray-500 mt-1">※ 前回選択を記憶します（localStorage）</div>
+          </div>
+          <div class="flex gap-2">
+            <button id="reloadUser" type="button" class="btn bg-white">再読込</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 mb-6">
+        <div class="card min-h-[640px] md:min-h-[720px]">
+          <h2 class="text-3xl font-extrabold mb-6">今日を記録</h2>
+
+          <div class="flex flex-col gap-4">
+            <div>
+              <div class="text-2xl text-gray-700 font-semibold mb-2">日付</div>
+              <input id="date" type="date" class="border rounded-xl px-4 py-4 w-full text-2xl" />
+            </div>
+
+            <div>
+              <div class="text-2xl text-gray-700 font-semibold mb-2">気分（G/Y/R）</div>
+              <div class="flex flex-col gap-3">
+                <button id="btnG" type="button" class="btn-big text-3xl h-20 rounded-2xl w-full bg-gray-200 text-gray-600">緑</button>
+                <button id="btnY" type="button" class="btn-big text-3xl h-20 rounded-2xl w-full bg-yellow-400 text-black ring-2 ring-black/10">黄</button>
+                <button id="btnR" type="button" class="btn-big text-3xl h-20 rounded-2xl w-full bg-gray-200 text-gray-600">赤</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mt-4">
+            <div class="text-center">
+              <div class="text-2xl text-gray-700 font-semibold"><span id="labelA">シグナルA</span></div>
+              <button id="sigA" type="button" class="btn-big text-2xl h-16 bg-blue-500 text-white ring-2 ring-black/10 w-full rounded-2xl">◯</button>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl text-gray-700 font-semibold"><span id="labelB">シグナルB</span></div>
+              <button id="sigB" type="button" class="btn-big text-2xl h-16 bg-gray-100 w-full rounded-2xl">✗</button>
+            </div>
+            <div class="text-center">
+              <div class="text-2xl text-gray-700 font-semibold"><span id="labelC">シグナルC</span></div>
+              <button id="sigC" type="button" class="btn-big text-2xl h-16 bg-gray-100 w-full rounded-2xl">✗</button>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="text-2xl text-gray-700 font-semibold mb-2">日記</div>
+            <textarea id="notes" class="border rounded-xl px-4 py-4 w-full h-32 resize-none text-2xl" placeholder="追記はここに入力（空ならメモは変更されません）"></textarea>
+          </div>
+          <div class="mt-4 flex gap-2">
+            <button id="save" type="button" class="btn-big bg-black text-white w-full text-2xl h-16 rounded-2xl flex-1">保存</button>
+            <button id="update" type="button" class="btn-big bg-gray-800 text-white w-full text-2xl h-16 rounded-2xl flex-1">更新</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="text-2xl font-bold mb-3">最近の傾向（ムード）</h2>
+          <div class="w-full flex justify-center">
+            <div class="w-full max-w-xs">
+              <canvas id="moodChart"></canvas>
+            </div>
+          </div>
+          <div class="text-xs text-gray-500 mt-2">※ 直近60日。赤が続くと一目でわかる配色にしています。</div>
+        </div>
+      </div>
+
+      <div class="card" style="display:none">
+        <h2 class="text-2xl font-bold mb-3">履歴（直近60日）</h2>
+        <div class="overflow-auto">
+          <table class="min-w-full text-sm">
+            <thead>
+              <tr class="text-left text-gray-500">
+                <th class="p-2">Date</th>
+                <th class="p-2">Mood</th>
+                <th class="p-2">A</th>
+                <th class="p-2">B</th>
+                <th class="p-2">C</th>
+                <th class="p-2">AName</th>
+                <th class="p-2">BName</th>
+                <th class="p-2">CName</th>
+                <th class="p-2">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="text-2xl font-bold mb-3">連続記録日数</h2>
+        <div id="streak" class="text-3xl font-extrabold">-- 日</div>
+        <div class="text-sm text-gray-500 mt-1">（今日を含む連続日数）</div>
+      </div>
+
+      <!-- 画面いちばん下：ヘルプ -->
+      <div class="mt-8 flex justify-center">
+        <button id="helpBtn" class="btn bg-white text-gray-700 flex items-center gap-2">
+          <span class="text-xl">？</span><span>ヘルプ / 使い方</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpMask" class="modal-mask">
+      <div class="modal">
+        <div class="flex items-start justify-between">
+          <h3 class="text-xl font-bold">このシステムの使い方</h3>
+          <button id="helpClose" class="btn bg-white">閉じる</button>
+        </div>
+        <div class="mt-4 space-y-3 text-sm text-gray-700 leading-6">
+          <div>
+            <div class="font-semibold">1. ユーザー切替</div>
+            <div>上部の「ユーザー」から <strong>長谷川 / 丸山</strong> を選びます。前回選択は自動記憶されます。</div>
+          </div>
+          <div>
+            <div class="font-semibold">2. 日付・気分・シグナル</div>
+            <div>対象日付を選び、<strong>気分（G/Y/R）</strong> と <strong>A/B/C の◯✗</strong> を入力します。</div>
+            <div>シグナルの表示文言は <strong>settings_signals</strong> シートから編集します。<br>
+              本システムは <strong>すべて rotate（periodDays=1）</strong> 前提。バリアントが1件なら実質固定、複数なら日次で順送りします（開始日既定は <code>2025-09-06</code>）。</div>
+          </div>
+          <div>
+            <div class="font-semibold">3. 保存（新規/全体更新）</div>
+            <div>同日行が無ければ新規、あれば <strong>Mood/A/B/C を上書き</strong>。<br>
+              <strong>Notes は追記</strong>です（空なら保持）。既存行＋空メモの時は確認ダイアログが出ます。</div>
+          </div>
+          <div>
+            <div class="font-semibold">4. 更新（部分更新）</div>
+            <div>同日行がある場合のみ、<strong>Mood/A/B/C を上書き</strong>し、メモは <strong>追記</strong>（空なら保持）。未登録日はエラーになります。</div>
+          </div>
+          <div>
+            <div class="font-semibold">5. 追記・達成名の保存</div>
+            <div>保存/更新のたびに、その日の <strong>A/B/C の表示名</strong>も一緒に保存されます（<code>SigAName/SigBName/SigCName</code>）。</div>
+          </div>
+          <div>
+            <div class="font-semibold">6. 再読込</div>
+            <div>ユーザー枠の「再読込」で最新データを読み直します。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ---- State ----
+      var APP = null; // { users:[{key,label,signals:{A:{labels[],periodDays,startDate},...}}], defaultUserKey }
+      var selectedUserKey = null;
+      var currentMood = '';
+      var currentA = 'O', currentB = 'X', currentC = 'X';
+      var chart = null;
+
+      // ---- Utilities ----
+      function fmtISO(d){ var y=d.getFullYear(), m=('0'+(d.getMonth()+1)).slice(-2), day=('0'+d.getDate()).slice(-2); return y+'-'+m+'-'+day; }
+      function todayISO(){ return fmtISO(new Date()); }
+      function addDaysISO(iso, n){ var d=new Date(iso); d.setDate(d.getDate()+n); return fmtISO(d); }
+      function normalizeDate(s){ return String(s||'').replace(/\//g,'-'); }
+      function getDateInput(){ return document.getElementById('date').value || todayISO(); }
+      function compareISO(a,b){
+        return new Date(normalizeDate(a)+'T00:00:00').getTime() - new Date(normalizeDate(b)+'T00:00:00').getTime();
+      }
+
+      // rotateで当日のラベルを算出（periodDays=1デフォルト）
+      function computeLabel(sigCfg, dateStr){
+        if (!sigCfg || !sigCfg.labels || !sigCfg.labels.length) return '';
+        var mode = String(sigCfg.mode || '').toLowerCase();
+        var entries = sigCfg.labels.map(function(entry){
+          if (entry && typeof entry === 'object'){
+            return {
+              label: entry.label,
+              periodDays: entry.periodDays || sigCfg.periodDays || 1,
+              startDate: entry.startDate || sigCfg.startDate || '2025-09-06'
+            };
+          }
+          return {
+            label: entry,
+            periodDays: sigCfg.periodDays || 1,
+            startDate: sigCfg.startDate || '2025-09-06'
+          };
+        });
+        if (!entries.length) return '';
+        if (mode === 'static' || entries.length === 1){
+          return entries[0].label || '';
+        }
+        var dayMs = 86400000;
+        var baseTs = null;
+        for (var i=0;i<entries.length;i++){
+          var st = normalizeDate(entries[i].startDate);
+          var ts = new Date(st + 'T00:00:00').getTime();
+          if (isNaN(ts)) continue;
+          entries[i].__startTs = ts;
+          if (baseTs === null || ts < baseTs){ baseTs = ts; }
+        }
+        if (baseTs === null){
+          var fallback = normalizeDate(sigCfg.startDate || '2025-09-06');
+          baseTs = new Date(fallback + 'T00:00:00').getTime();
+        }
+        if (isNaN(baseTs)){
+          baseTs = new Date().setHours(0,0,0,0);
+        }
+        var targetTs = new Date(normalizeDate(dateStr)+'T00:00:00').getTime();
+        if (isNaN(targetTs)){
+          targetTs = new Date().setHours(0,0,0,0);
+        }
+        var diffDays = Math.floor((targetTs - baseTs)/dayMs);
+        if (!isFinite(diffDays)) diffDays = 0;
+        var totalCycle = 0;
+        for (var j=0;j<entries.length;j++){
+          var span = parseInt(entries[j].periodDays,10);
+          if (isNaN(span) || span <= 0) span = sigCfg.periodDays || 1;
+          if (!span || span <= 0) span = 1;
+          entries[j].__period = span;
+          totalCycle += span;
+        }
+        if (totalCycle <= 0){
+          return entries[0].label || '';
+        }
+        var dayInCycle = ((diffDays % totalCycle) + totalCycle) % totalCycle;
+        var acc = 0;
+        for (var k=0;k<entries.length;k++){
+          var dur = entries[k].__period;
+          if (dayInCycle < acc + dur){
+            return entries[k].label || '';
+          }
+          acc += dur;
+        }
+        return entries[entries.length-1].label || '';
+      }
+
+      function setTodayIfEmpty(){
+        var el = document.getElementById('date');
+        if (!el.value) el.value = todayISO();
+      }
+
+      function toggleSig(id){
+        var el = document.getElementById(id);
+        var inactive = 'btn-big text-2xl h-16 w-full rounded-2xl bg-gray-100';
+        var active   = 'btn-big text-2xl h-16 w-full rounded-2xl bg-blue-500 text-white ring-2 ring-black/10';
+        if (el.textContent === '◯'){ el.textContent='✗'; el.className=inactive; return 'X'; }
+        else { el.textContent='◯'; el.className=active; return 'O'; }
+      }
+
+      function selectMood(m){
+        currentMood = m;
+        var activeG = 'btn-big text-3xl h-20 rounded-2xl w-full bg-green-500 text-white ring-2 ring-black/10';
+        var activeY = 'btn-big text-3xl h-20 rounded-2xl w-full bg-yellow-400 text-black ring-2 ring-black/10';
+        var activeR = 'btn-big text-3xl h-20 rounded-2xl w-full bg-red-500 text-white ring-2 ring-black/10';
+        var inactive = 'btn-big text-3xl h-20 rounded-2xl w-full bg-gray-200 text-gray-600';
+        var g=document.getElementById('btnG'), y=document.getElementById('btnY'), r=document.getElementById('btnR');
+        g.className=(m==='G')?activeG:inactive; y.className=(m==='Y')?activeY:inactive; r.className=(m==='R')?activeR:inactive;
+        g.setAttribute('aria-pressed', m==='G'); y.setAttribute('aria-pressed', m==='Y'); r.setAttribute('aria-pressed', m==='R');
+      }
+
+      function bindUI(){
+        document.getElementById('btnG').onclick=function(){ selectMood('G'); };
+        document.getElementById('btnY').onclick=function(){ selectMood('Y'); };
+        document.getElementById('btnR').onclick=function(){ selectMood('R'); };
+        document.getElementById('sigA').onclick=function(){ currentA = toggleSig('sigA'); };
+        document.getElementById('sigB').onclick=function(){ currentB = toggleSig('sigB'); };
+        document.getElementById('sigC').onclick=function(){ currentC = toggleSig('sigC'); };
+        document.getElementById('save').onclick = onSave;
+        document.getElementById('update').onclick = onUpdate;
+        document.getElementById('reloadUser').onclick = function(){ loadData(); };
+        document.getElementById('userSel').addEventListener('change', onChangeUser);
+        document.getElementById('date').addEventListener('change', applyUserLabelsForDate);
+        // help
+        document.getElementById('helpBtn').onclick = function(){ document.getElementById('helpMask').style.display='flex'; };
+        document.getElementById('helpClose').onclick = function(){ document.getElementById('helpMask').style.display='none'; };
+        document.getElementById('helpMask').addEventListener('click', function(e){
+          if (e.target.id === 'helpMask'){ document.getElementById('helpMask').style.display='none'; }
+        });
+      }
+
+      function populateUserSelect(){
+        if (!APP || !APP.users || !APP.users.length) { alert('設定読み込みに失敗しました'); return; }
+        var sel = document.getElementById('userSel'); sel.innerHTML='';
+        for (var i=0;i<APP.users.length;i++){
+          var u = APP.users[i]; var opt = document.createElement('option'); opt.value=u.key; opt.textContent=u.label; sel.appendChild(opt);
+        }
+        var last = localStorage.getItem('selectedUserKey');
+        var def = APP.defaultUserKey || APP.users[0].key;
+        if (last && APP.users.some(function(u){return u.key===last;})) def = last;
+        selectedUserKey = def; sel.value = selectedUserKey;
+        applyUserLabelsForDate();
+      }
+
+      function onChangeUser(){
+        var sel = document.getElementById('userSel');
+        selectedUserKey = sel.value;
+        localStorage.setItem('selectedUserKey', selectedUserKey);
+        resetTodaySection();
+        applyUserLabelsForDate();
+        loadData();
+      }
+
+      function getUserCfg(userKey){
+        for (var i=0;i<APP.users.length;i++){ if (APP.users[i].key===userKey) return APP.users[i]; }
+        return null;
+      }
+
+      function safe(v, fallback){ return (v && v.length)? v : fallback; }
+
+      function applyUserLabelsForDate(){
+        var u = getUserCfg(selectedUserKey); if (!u) return;
+        var dateStr = getDateInput();
+        var la = computeLabel(u.signals.A, dateStr);
+        var lb = computeLabel(u.signals.B, dateStr);
+        var lc = computeLabel(u.signals.C, dateStr);
+        document.getElementById('labelA').textContent = 'シグナルA（' + safe(la,'シグナルA') + '）';
+        document.getElementById('labelB').textContent = 'シグナルB（' + safe(lb,'シグナルB') + '）';
+        document.getElementById('labelC').textContent = 'シグナルC（' + safe(lc,'シグナルC') + '）';
+      }
+
+      function resetTodaySection(){
+        selectMood('Y');
+        currentA='O'; currentB='X'; currentC='X';
+        var a=document.getElementById('sigA'), b=document.getElementById('sigB'), c=document.getElementById('sigC');
+        a.textContent='◯'; a.className='btn-big text-2xl h-16 w-full rounded-2xl bg-blue-500 text-white ring-2 ring-black/10';
+        b.textContent='✗'; b.className='btn-big text-2xl h-16 w-full rounded-2xl bg-gray-100';
+        c.textContent='✗'; c.className='btn-big text-2xl h-16 w-full rounded-2xl bg-gray-100';
+        setTodayIfEmpty();
+        document.getElementById('notes').value='';
+      }
+
+      // ---- Save / Update ----
+      function onSave(){
+        if (!selectedUserKey){ alert('ユーザーを選択してください'); return; }
+        var date = getDateInput();
+        var notes = (document.getElementById('notes').value || '').trim();
+        if (!date){ alert('日付を入力してください'); return; }
+
+        if (!notes){
+          google.script.run.withSuccessHandler(function(exists){
+            if (!exists){ doSave(); return; }
+            var ok = confirm('今回メモは追加されません（空入力）。Mood/シグナルのみ更新します。続行しますか？');
+            if (ok) doSave();
+          }).withFailureHandler(function(err){
+            alert('確認エラー: ' + (err && err.message ? err.message : err));
+          }).hasRow(selectedUserKey, date);
+        } else {
+          doSave();
+        }
+
+        function doSave(){
+          var payload = {
+            date: date,
+            mood: currentMood || '',
+            sigA: currentA, sigB: currentB, sigC: currentC,
+            notes: notes
+          };
+          google.script.run.withSuccessHandler(function(){
+            alert('保存しました');
+            document.getElementById('notes').value='';
+            loadData();
+          }).withFailureHandler(function(err){
+            alert('保存エラー: ' + (err && err.message ? err.message : err));
+          }).upsertDay(selectedUserKey, payload);
+        }
+      }
+
+      function onUpdate(){
+        if (!selectedUserKey){ alert('ユーザーを選択してください'); return; }
+        var date = getDateInput();
+        var notes = (document.getElementById('notes').value || '').trim();
+        if (!date){ alert('日付を入力してください'); return; }
+        var payload = {
+          date: date,
+          mood: currentMood || '',
+          sigA: currentA, sigB: currentB, sigC: currentC,
+          notes: notes
+        };
+        google.script.run.withSuccessHandler(function(){
+          alert('更新しました');
+          document.getElementById('notes').value='';
+          loadData();
+        }).withFailureHandler(function(err){
+          alert('更新エラー: ' + (err && err.message ? err.message : err));
+        }).updateDayPartial(selectedUserKey, payload);
+      }
+
+      // ---- Load & Render ----
+      function loadData(){
+        if (!selectedUserKey) return;
+        google.script.run.withSuccessHandler(renderAll).withFailureHandler(function(err){
+          alert('読込エラー: ' + (err && err.message ? err.message : err));
+        }).getData(selectedUserKey, 120);
+      }
+
+      function renderAll(rows){
+        var tbody = document.getElementById('tbody'); tbody.innerHTML='';
+        for (var i=0;i<rows.length;i++){
+          var r=rows[i], tr=document.createElement('tr'); tr.className='border-t';
+          tr.innerHTML = '<td class="p-2">'+r.date+'</td>'
+                       + '<td class="p-2">'+r.mood+'</td>'
+                       + '<td class="p-2">'+r.sigA+'</td>'
+                       + '<td class="p-2">'+r.sigB+'</td>'
+                       + '<td class="p-2">'+r.sigC+'</td>'
+                       + '<td class="p-2">'+(r.sigAName||'')+'</td>'
+                       + '<td class="p-2">'+(r.sigBName||'')+'</td>'
+                       + '<td class="p-2">'+(r.sigCName||'')+'</td>'
+                       + '<td class="p-2">'+String(r.notes||'').replace(/</g,'&lt;')+'</td>';
+          tbody.appendChild(tr);
+        }
+
+        var map = {};
+        for (var ii=0; ii<rows.length; ii++){
+          map[rows[ii].date] = rows[ii];
+        }
+        var today = todayISO();
+        var start = rows.length ? rows[0].date : today;
+        if (compareISO(start, today) > 0){ start = today; }
+        var labels = [];
+        var data = [];
+        var bg = [];
+        var cursor = start;
+        var guard = 0;
+        while (true){
+          labels.push(cursor);
+          var row = map[cursor];
+          if (row){
+            var value = (typeof row.completedSignals === 'number') ? row.completedSignals : (function(){
+              var total = 0;
+              var list = [row.sigA, row.sigB, row.sigC];
+              for (var i=0; i<list.length; i++){
+                var t = String(list[i] || '').trim();
+                if (!t) continue;
+                if (t === '◯' || t === '○') { total++; continue; }
+                var upper = t.toUpperCase();
+                if (upper === 'O' || upper === 'Ｏ') total++;
+              }
+              return total;
+            })();
+            data.push(value);
+            if (row.mood === 'G') bg.push('#22c55e');
+            else if (row.mood === 'Y') bg.push('#fbbf24');
+            else if (row.mood === 'R') bg.push('#ef4444');
+            else bg.push('#9ca3af');
+          } else {
+            data.push(null);
+            bg.push('rgba(148,163,184,0)');
+          }
+          if (cursor === today) break;
+          cursor = addDaysISO(cursor, 1);
+          guard++;
+          if (guard > 365){ break; }
+        }
+        var ctx = document.getElementById('moodChart').getContext('2d');
+        if (chart) chart.destroy();
+        chart = new Chart(ctx, {
+          type: 'bar',
+          data: { labels: labels, datasets: [{ label: '達成シグナル数（最大3）', data: data, backgroundColor: bg,
+            barThickness: 6, maxBarThickness: 8, categoryPercentage: 0.9, barPercentage: 1.0 }] },
+          options: {
+            responsive: true, maintainAspectRatio: true, aspectRatio: 1.2,
+            scales: {
+              x: { display: false },
+              y: {
+                min: 0,
+                max: 3,
+                ticks: {
+                  stepSize: 1,
+                  callback: function(v){ return Number.isInteger(v) ? v : ''; }
+                }
+              }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+
+        var set = {}; for (var k=0;k<rows.length;k++){ set[rows[k].date]=true; }
+        var streak=0, cur=todayISO();
+        while(set[cur]){ streak++; cur=addDaysISO(cur,-1); }
+        var el=document.getElementById('streak'); if (el) el.textContent = streak + ' 日';
+      }
+
+      // ---- Init ----
+      document.addEventListener('DOMContentLoaded', function(){
+        bindUI();
+        setTodayIfEmpty();
+        google.script.run.withSuccessHandler(function(cfg){
+          APP = cfg;
+          populateUserSelect();
+          resetTodaySection();
+          applyUserLabelsForDate();
+          loadData();
+        }).withFailureHandler(function(err){
+          alert('設定取得エラー: ' + (err && err.message ? err.message : err));
+        }).getAppConfig();
+      });
+    </script>
+  </body>
+</html>

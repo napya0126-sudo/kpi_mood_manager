@@ -1,0 +1,40 @@
+{
+  "deleted_blocks": {
+    "外注検査": 48,
+    "診断名ブロック": 6
+  },
+  "consolidations": {
+    "尿検査": {
+      "parents": 5,
+      "children": 7
+    },
+    "血液検査": {
+      "parents": 5,
+      "children": 5
+    },
+    "生化学検査": {
+      "parents": 11,
+      "children": 14
+    },
+    "内分泌検査": {
+      "parents": 2,
+      "children": 3
+    },
+    "便検査": {
+      "parents": 5,
+      "children": 7
+    },
+    "画像検査": {
+      "parents": 6,
+      "children": 57
+    },
+    "皮膚・耳科検査": {
+      "parents": 2,
+      "children": 7
+    },
+    "眼科検査": {
+      "parents": 9,
+      "children": 9
+    }
+  }
+}
